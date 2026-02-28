@@ -11,7 +11,7 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     html, body, #root { height: 100%; }
-    body { font-family: sans-serif; }
+    body { font-family: sans-serif; overflow: hidden; }
     input, textarea, select, button { font-family: inherit; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -20,17 +20,12 @@
 </head>
 <body>
   <div id="root"></div>
-
-  <!-- ① Supabase クライアントを初期化 -->
   <script>
-    // var (not const) so it is accessible as a global from the Babel script tag below
     var supabase = window.supabase.createClient(
       "https://htzadzpckcpdrmpjvaut.supabase.co",
       "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh0emFkenBja2NwZHJtcGp2YXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4MjA2MTAsImV4cCI6MjA4NzM5NjYxMH0.8TJ-X-UojNvL-H-OiF5aaYOEksiveJ3zl7Lt6TZ6pCU"
     );
   </script>
-
-  <!-- ② React アプリ本体 (JSX → Babel変換) -->
   <script type="text/babel">
     const { useState, useRef, useEffect } = React;
 
@@ -50,7 +45,21 @@ const RECUR_OPTS = [
   { value: "weekly",  label: "毎週" },
   { value: "monthly", label: "毎月" },
 ];
-const VIEWS = ["Board", "Today", "Weekly", "Calendar", "Manual"];
+const VIEWS     = ["Board", "Today", "Weekly", "Calendar", "Manual"];
+const BOARD_W   = 3000;
+const BOARD_H   = 1800;
+const ZONES     = [
+  { top:    0, h: 600, label: "HIGH PRIORITY", startY:  24 },
+  { top:  600, h: 600, label: "MID PRIORITY",  startY: 624 },
+  { top: 1200, h: 600, label: "LOW PRIORITY",  startY: 1224 },
+];
+const AREA_COLORS = [
+  { bg: "rgba(255,250,230,0.72)", border: "#F5C842" },
+  { bg: "rgba(240,255,244,0.72)", border: "#5DBB7A" },
+  { bg: "rgba(240,246,255,0.72)", border: "#7EB8F7" },
+  { bg: "rgba(255,245,245,0.72)", border: "#F08080" },
+  { bg: "rgba(248,246,243,0.72)", border: "#C4BFB8" },
+];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const genId    = () => Math.random().toString(36).slice(2, 9);
@@ -77,25 +86,25 @@ const weekDates = () => {
   });
 };
 
-// ─── Flat SVG icons (no emoji) ────────────────────────────────────────────────
-const IconCal = ({ size = 11, color = "currentColor" }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ display:"inline-block", verticalAlign:"middle" }}>
+// ─── SVG Icons ────────────────────────────────────────────────────────────────
+const IconCal = ({ size=11, color="currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{display:"inline-block",verticalAlign:"middle"}}>
     <rect x="1" y="3" width="14" height="12" rx="2" stroke={color} strokeWidth="1.5"/>
     <path d="M1 7h14" stroke={color} strokeWidth="1.2"/>
     <path d="M5 1v4M11 1v4" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
     <circle cx="5.5" cy="10.5" r="1" fill={color}/>
-    <circle cx="8" cy="10.5" r="1" fill={color}/>
+    <circle cx="8"   cy="10.5" r="1" fill={color}/>
     <circle cx="10.5" cy="10.5" r="1" fill={color}/>
   </svg>
 );
-const IconLink = ({ size = 11, color = "currentColor" }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{ display:"inline-block", verticalAlign:"middle" }}>
+const IconLink = ({ size=11, color="currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="none" style={{display:"inline-block",verticalAlign:"middle"}}>
     <path d="M6.5 9.5a3.54 3.54 0 0 0 5 0l2-2a3.54 3.54 0 0 0-5-5l-1 1" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
     <path d="M9.5 6.5a3.54 3.54 0 0 0-5 0l-2 2a3.54 3.54 0 0 0 5 5l1-1" stroke={color} strokeWidth="1.5" strokeLinecap="round"/>
   </svg>
 );
-const IconDots = ({ size = 14, color = "currentColor" }) => (
-  <svg width={size} height={size} viewBox="0 0 16 16" fill={color} style={{ display:"inline-block", verticalAlign:"middle" }}>
+const IconDots = ({ size=14, color="currentColor" }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill={color} style={{display:"inline-block",verticalAlign:"middle"}}>
     <circle cx="3"  cy="8" r="1.5"/>
     <circle cx="8"  cy="8" r="1.5"/>
     <circle cx="13" cy="8" r="1.5"/>
@@ -108,45 +117,36 @@ const INITIAL_MEMOS = [
     x:40, y:80, dueDate:"", recur:"", link:"",
     notes:"トップページのデザイン刷新\nhttps://example.com/brief",
     items:[
-      {id:"i1",text:"ワイヤーフレーム作成",checked:true,indent:0},
-      {id:"i2",text:"デザインレビュー",checked:false,indent:1},
-      {id:"i3",text:"コーディング",checked:false,indent:1},
+      {id:"i1",text:"ワイヤーフレーム作成",checked:true, indent:0},
+      {id:"i2",text:"デザインレビュー",    checked:false,indent:1},
+      {id:"i3",text:"コーディング",        checked:false,indent:1},
     ],
   },
   { id:"m2", title:"Q3 目標設定", color:"red", collapsed:false, archived:false,
     x:320, y:60, dueDate:todayStr(), recur:"weekly", link:"",
     notes:"",
     items:[
-      {id:"i4",text:"KPI 見直し",checked:false,indent:0},
-      {id:"i5",text:"チームと共有",checked:false,indent:0},
+      {id:"i4",text:"KPI 見直し",   checked:false,indent:0},
+      {id:"i5",text:"チームと共有", checked:false,indent:0},
     ],
   },
   { id:"m3", title:"読書メモ：ユーザー体験入門", color:"blue", collapsed:true, archived:false,
-    x:590, y:90, dueDate:"", recur:"", link:"https://example.com/book",
+    x:600, y:90, dueDate:"", recur:"", link:"https://example.com/book",
     notes:"3章まで読了。感想まとめ予定。",
     items:[],
   },
 ];
+const INITIAL_AREAS = [];
 
 // ─── ConfirmDialog ────────────────────────────────────────────────────────────
 function ConfirmDialog({ message, onOk, onCancel, okLabel="実行", okColor="#E05252" }) {
   return (
-    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.42)",
-      zIndex:4000, display:"flex", alignItems:"center", justifyContent:"center" }}>
-      <div style={{ background:"#fff", borderRadius:16, padding:"24px 28px", minWidth:280, maxWidth:340,
-        boxShadow:"0 20px 60px rgba(0,0,0,0.26)", fontFamily:"'Noto Sans JP',sans-serif" }}>
-        <p style={{ margin:"0 0 22px", fontSize:13, color:"#333", lineHeight:1.8, whiteSpace:"pre-wrap" }}>
-          {message}
-        </p>
-        <div style={{ display:"flex", gap:8, justifyContent:"flex-end" }}>
-          <button tabIndex={-1} onClick={onCancel}
-            style={{ fontSize:12, background:"#f0f0f0", color:"#555", border:"none", borderRadius:8, padding:"8px 18px", cursor:"pointer", fontFamily:"inherit" }}>
-            キャンセル
-          </button>
-          <button tabIndex={-1} onClick={onOk}
-            style={{ fontSize:12, background:okColor, color:"#fff", border:"none", borderRadius:8, padding:"8px 18px", cursor:"pointer", fontFamily:"inherit", fontWeight:700 }}>
-            {okLabel}
-          </button>
+    <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.42)",zIndex:4000,display:"flex",alignItems:"center",justifyContent:"center"}}>
+      <div style={{background:"#fff",borderRadius:16,padding:"24px 28px",minWidth:280,maxWidth:340,boxShadow:"0 20px 60px rgba(0,0,0,0.26)",fontFamily:"'Noto Sans JP',sans-serif"}}>
+        <p style={{margin:"0 0 22px",fontSize:13,color:"#333",lineHeight:1.8,whiteSpace:"pre-wrap"}}>{message}</p>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+          <button tabIndex={-1} onClick={onCancel} style={{fontSize:12,background:"#f0f0f0",color:"#555",border:"none",borderRadius:8,padding:"8px 18px",cursor:"pointer",fontFamily:"inherit"}}>キャンセル</button>
+          <button tabIndex={-1} onClick={onOk}     style={{fontSize:12,background:okColor,color:"#fff",border:"none",borderRadius:8,padding:"8px 18px",cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>{okLabel}</button>
         </div>
       </div>
     </div>
@@ -158,86 +158,103 @@ function DatePopup({ memos, datePopup, setDatePopup, upMemo }) {
   if (!datePopup) return null;
   const memo = memos.find(m => m.id === datePopup.id);
   if (!memo) return null;
-
   const [tab,   setTab]   = useState(datePopup.tab === "link" ? "link" : "date");
   const [date,  setDate]  = useState(memo.dueDate || "");
   const [recur, setRecur] = useState(memo.recur   || "");
   const [link,  setLink]  = useState(memo.link    || "");
-
   const save = () => { upMemo(memo.id, { dueDate:date, recur, link }); setDatePopup(null); };
-
   const left = Math.min(datePopup.x, Math.max(8, window.innerWidth - 290));
-
   return (
-    <div style={{ position:"fixed", top:datePopup.y, left,
-      background:"#fff", border:"1px solid #e0e0e0", borderRadius:14,
-      boxShadow:"0 12px 40px rgba(0,0,0,0.18)", zIndex:3000,
-      fontFamily:"'Noto Sans JP',sans-serif", width:272 }}
-      onClick={e => e.stopPropagation()}>
-      <div style={{ display:"flex", borderBottom:"1px solid #eee" }}>
+    <div style={{position:"fixed",top:datePopup.y,left,background:"#fff",border:"1px solid #e0e0e0",borderRadius:14,boxShadow:"0 12px 40px rgba(0,0,0,0.18)",zIndex:3000,fontFamily:"'Noto Sans JP',sans-serif",width:272}} onClick={e=>e.stopPropagation()}>
+      <div style={{display:"flex",borderBottom:"1px solid #eee"}}>
         {["date","link"].map(t => (
-          <button key={t} tabIndex={-1} onClick={() => setTab(t)} style={{
-            flex:1, padding:"9px 0", fontSize:12, border:"none",
-            background:tab===t?"#fafafa":"#fff",
-            borderBottom:tab===t?"2px solid #4A90D9":"2px solid transparent",
-            cursor:"pointer", fontFamily:"inherit",
-            color:tab===t?"#4A90D9":"#888",
-            borderRadius:t==="date"?"14px 0 0 0":"0 14px 0 0",
-          }}>
-            {t==="date"
-              ? <><IconCal size={11} color={tab==="date"?"#4A90D9":"#aaa"}/> <span style={{marginLeft:4}}>期限・繰り返し</span></>
-              : <><IconLink size={11} color={tab==="link"?"#4A90D9":"#aaa"}/> <span style={{marginLeft:4}}>リンク</span></>
-            }
+          <button key={t} tabIndex={-1} onClick={()=>setTab(t)} style={{flex:1,padding:"9px 0",fontSize:12,border:"none",background:tab===t?"#fafafa":"#fff",borderBottom:tab===t?"2px solid #4A90D9":"2px solid transparent",cursor:"pointer",fontFamily:"inherit",color:tab===t?"#4A90D9":"#888",borderRadius:t==="date"?"14px 0 0 0":"0 14px 0 0"}}>
+            {t==="date" ? <><IconCal size={11} color={tab==="date"?"#4A90D9":"#aaa"}/> <span style={{marginLeft:4}}>期限・繰り返し</span></> : <><IconLink size={11} color={tab==="link"?"#4A90D9":"#aaa"}/> <span style={{marginLeft:4}}>リンク</span></>}
           </button>
         ))}
       </div>
-      <div style={{ padding:"14px 16px" }}>
+      <div style={{padding:"14px 16px"}}>
         {tab==="date" ? (
           <>
-            <label style={{ fontSize:11, color:"#888", display:"block", marginBottom:5 }}>期限日</label>
-            <input type="date" value={date} onChange={e => setDate(e.target.value)}
-              style={{ width:"100%", fontSize:13, border:"1px solid #ddd", borderRadius:8,
-                padding:"7px 10px", outline:"none", boxSizing:"border-box", fontFamily:"inherit", marginBottom:12 }} />
-            <label style={{ fontSize:11, color:"#888", display:"block", marginBottom:5 }}>繰り返し</label>
-            <select value={recur} onChange={e => setRecur(e.target.value)}
-              style={{ width:"100%", fontSize:12, border:"1px solid #ddd", borderRadius:8,
-                padding:"7px 10px", outline:"none", background:"#fff", fontFamily:"inherit", marginBottom:12 }}>
-              {RECUR_OPTS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            <label style={{fontSize:11,color:"#888",display:"block",marginBottom:5}}>期限日</label>
+            <input type="date" value={date} onChange={e=>setDate(e.target.value)} style={{width:"100%",fontSize:13,border:"1px solid #ddd",borderRadius:8,padding:"7px 10px",outline:"none",boxSizing:"border-box",fontFamily:"inherit",marginBottom:12}}/>
+            <label style={{fontSize:11,color:"#888",display:"block",marginBottom:5}}>繰り返し</label>
+            <select value={recur} onChange={e=>setRecur(e.target.value)} style={{width:"100%",fontSize:12,border:"1px solid #ddd",borderRadius:8,padding:"7px 10px",outline:"none",background:"#fff",fontFamily:"inherit",marginBottom:12}}>
+              {RECUR_OPTS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
-            {recur && date && (
-              <div style={{ fontSize:10, color:"#4A90D9", background:"#EFF6FF", borderRadius:7,
-                padding:"5px 10px", marginBottom:12 }}>
-                完了後 → 次の期限: {addDate(date, recur)}
-              </div>
-            )}
+            {recur&&date&&<div style={{fontSize:10,color:"#4A90D9",background:"#EFF6FF",borderRadius:7,padding:"5px 10px",marginBottom:12}}>完了後 → 次の期限: {addDate(date,recur)}</div>}
           </>
         ) : (
           <>
-            <label style={{ fontSize:11, color:"#888", display:"block", marginBottom:5 }}>URL</label>
-            <input type="url" value={link} onChange={e => setLink(e.target.value)}
-              placeholder="https://" autoFocus
-              onKeyDown={e => e.key==="Enter" && save()}
-              style={{ width:"100%", fontSize:12, border:"1px solid #ddd", borderRadius:8,
-                padding:"7px 10px", outline:"none", fontFamily:"inherit", marginBottom:10, boxSizing:"border-box" }} />
-            {link && (
-              <a href={link} target="_blank" rel="noreferrer"
-                style={{ fontSize:11, color:"#4A90D9", display:"block", marginBottom:10,
-                  overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{link}</a>
-            )}
+            <label style={{fontSize:11,color:"#888",display:"block",marginBottom:5}}>URL</label>
+            <input type="url" value={link} onChange={e=>setLink(e.target.value)} placeholder="https://" autoFocus onKeyDown={e=>e.key==="Enter"&&save()} style={{width:"100%",fontSize:12,border:"1px solid #ddd",borderRadius:8,padding:"7px 10px",outline:"none",fontFamily:"inherit",marginBottom:10,boxSizing:"border-box"}}/>
+            {link&&<a href={link} target="_blank" rel="noreferrer" style={{fontSize:11,color:"#4A90D9",display:"block",marginBottom:10,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{link}</a>}
           </>
         )}
-        <div style={{ display:"flex", gap:8, justifyContent:"flex-end" }}>
-          <button tabIndex={-1} onClick={() => setDatePopup(null)}
-            style={{ fontSize:11, background:"#f0f0f0", color:"#666", border:"none", borderRadius:8,
-              padding:"7px 14px", cursor:"pointer", fontFamily:"inherit" }}>
-            キャンセル
-          </button>
-          <button tabIndex={-1} onClick={save}
-            style={{ fontSize:11, background:"#1C1C1E", color:"#fff", border:"none", borderRadius:8,
-              padding:"7px 16px", cursor:"pointer", fontFamily:"inherit", fontWeight:700 }}>
-            保存
-          </button>
+        <div style={{display:"flex",gap:8,justifyContent:"flex-end"}}>
+          <button tabIndex={-1} onClick={()=>setDatePopup(null)} style={{fontSize:11,background:"#f0f0f0",color:"#666",border:"none",borderRadius:8,padding:"7px 14px",cursor:"pointer",fontFamily:"inherit"}}>キャンセル</button>
+          <button tabIndex={-1} onClick={save} style={{fontSize:11,background:"#1C1C1E",color:"#fff",border:"none",borderRadius:8,padding:"7px 16px",cursor:"pointer",fontFamily:"inherit",fontWeight:700}}>保存</button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── AreaRect ─────────────────────────────────────────────────────────────────
+function AreaRect({ area, onMoveDown, onResizeDown, onUpdate, onDelete }) {
+  const [editTitle, setEditTitle] = useState(false);
+  const [hovered,   setHovered]   = useState(false);
+  const ac = AREA_COLORS[area.colorIdx || 0];
+  return (
+    <div
+      data-areaid={area.id}
+      style={{position:"absolute",left:area.x,top:area.y,width:area.w,height:area.h,
+        background:ac.bg,border:`2px dashed ${ac.border}`,borderRadius:18,
+        boxSizing:"border-box",zIndex:0}}
+      onMouseEnter={()=>setHovered(true)}
+      onMouseLeave={()=>setHovered(false)}
+    >
+      {/* Title bar / drag handle */}
+      <div
+        onMouseDown={e=>onMoveDown(e,area.id)}
+        style={{padding:"7px 12px 6px",cursor:"grab",display:"flex",alignItems:"center",gap:6,
+          borderBottom:`1px dashed ${ac.border}`,userSelect:"none"}}
+      >
+        {editTitle ? (
+          <input data-nodrag autoFocus value={area.title}
+            onChange={e=>onUpdate(area.id,{title:e.target.value})}
+            onBlur={()=>setEditTitle(false)}
+            onKeyDown={e=>{if(e.key==="Enter")setEditTitle(false);}}
+            style={{fontSize:12,fontWeight:700,border:"none",background:"transparent",outline:"none",fontFamily:"'Noto Sans JP',sans-serif",color:"#555",width:"100%"}}/>
+        ) : (
+          <span onDoubleClick={e=>{e.stopPropagation();setEditTitle(true);}}
+            style={{fontSize:12,fontWeight:700,color:"#777",fontFamily:"'Noto Sans JP',sans-serif",letterSpacing:0.5,flexShrink:0}}>
+            {area.title||"エリア"}
+          </span>
+        )}
+        {hovered && <>
+          {/* Color cycle */}
+          <button data-nodrag tabIndex={-1}
+            onClick={e=>{e.stopPropagation();onUpdate(area.id,{colorIdx:((area.colorIdx||0)+1)%AREA_COLORS.length});}}
+            style={{marginLeft:"auto",width:10,height:10,borderRadius:"50%",background:ac.border,border:"none",cursor:"pointer",padding:0,flexShrink:0}}/>
+          {/* Delete */}
+          <button data-nodrag tabIndex={-1}
+            onClick={e=>{e.stopPropagation();onDelete(area.id);}}
+            style={{background:"none",border:"none",cursor:"pointer",color:"#ccc",fontSize:12,padding:"0 0 0 4px",lineHeight:1}}>✕</button>
+        </>}
+      </div>
+
+      {/* Resize handle */}
+      <div
+        data-nodrag
+        onMouseDown={e=>onResizeDown(e,area.id)}
+        style={{position:"absolute",bottom:5,right:5,width:18,height:18,cursor:"se-resize",
+          display:"flex",alignItems:"center",justifyContent:"center",opacity:hovered?1:0.3,transition:"opacity 0.2s"}}
+      >
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+          <path d="M11 1L1 11" stroke={ac.border} strokeWidth="1.8" strokeLinecap="round"/>
+          <path d="M11 6L6 11"  stroke={ac.border} strokeWidth="1.8" strokeLinecap="round"/>
+        </svg>
       </div>
     </div>
   );
@@ -256,12 +273,8 @@ function MemoCard({ memo, draggable, upMemo, addItem, upItem, delItem, indentIte
   const allDone   = total > 0 && doneCount === total;
   const isOverdue = memo.dueDate && memo.dueDate < todayStr();
   const showCP    = colorPickerId === memo.id;
-  const showAM    = actionMenuId === memo.id; // action menu open?
-
-  // Ref map for tab-indent focus preservation
-  const inputRefs = useRef({});
-
-  // pendingFocusRef stores the itemId that should receive focus after next render
+  const showAM    = actionMenuId  === memo.id;
+  const inputRefs      = useRef({});
   const pendingFocusRef = useRef(null);
 
   useEffect(() => {
@@ -272,8 +285,7 @@ function MemoCard({ memo, draggable, upMemo, addItem, upItem, delItem, indentIte
   });
 
   const handleTab = (e, itemId) => {
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); e.stopPropagation();
     pendingFocusRef.current = itemId;
     indentItem(memo.id, itemId, e.shiftKey ? -1 : 1);
   };
@@ -281,245 +293,141 @@ function MemoCard({ memo, draggable, upMemo, addItem, upItem, delItem, indentIte
   const cardBorder = isOverdue ? "#E05252" : col.border;
 
   return (
-    <div style={{ background:col.bg, border:`2px solid ${cardBorder}`, borderRadius:14,
-      boxShadow: isOverdue ? "0 0 0 1px #F0808040, 0 3px 14px rgba(0,0,0,0.08)" : "0 3px 14px rgba(0,0,0,0.08)",
-      transition:"box-shadow 0.15s, border-color 0.15s",
-      userSelect:"none", fontFamily:"'Noto Sans JP',sans-serif", position:"relative" }}>
+    <div style={{background:col.bg,border:`2px solid ${cardBorder}`,borderRadius:14,
+      boxShadow:isOverdue?"0 0 0 1px #F0808040, 0 3px 14px rgba(0,0,0,0.08)":"0 3px 14px rgba(0,0,0,0.08)",
+      transition:"box-shadow 0.15s,border-color 0.15s",
+      userSelect:"none",fontFamily:"'Noto Sans JP',sans-serif",position:"relative"}}>
 
-      {/* ── Header ── */}
-      <div style={{ display:"flex", alignItems:"center", gap:6, padding:"10px 12px 8px",
-        borderBottom: memo.collapsed ? "none" : `1px solid ${col.border}`,
-        cursor: draggable ? "grab" : "default" }}>
-
-        {/* Color dot */}
-        <div style={{ position:"relative", flexShrink:0 }}>
-          <button data-nodrag tabIndex={-1} title="色を変更"
-            onClick={e => { e.stopPropagation(); setColorPickerId(showCP ? null : memo.id); }}
-            style={{ width:12, height:12, borderRadius:"50%", background:col.dot,
-              border:"none", cursor:"pointer", padding:0, display:"block",
-              outline:showCP?"2px solid #333":"none", outlineOffset:1 }} />
-          {showCP && (
-            <div data-nodrag style={{ position:"absolute", top:18, left:0, background:"#fff",
-              border:"1px solid #ddd", borderRadius:10, padding:"6px 8px",
-              boxShadow:"0 6px 22px rgba(0,0,0,0.16)",
-              display:"flex", flexDirection:"column", gap:3, zIndex:200, minWidth:116 }}>
-              {COLOR_KEYS.map(key => {
-                const c = COLORS[key];
-                return (
-                  <button key={key} data-nodrag tabIndex={-1}
-                    onClick={e => { e.stopPropagation(); upMemo(memo.id, { color:key }); setColorPickerId(null); }}
-                    style={{ display:"flex", alignItems:"center", gap:8,
-                      background:memo.color===key?"#f5f5f5":"none",
-                      border:"none", cursor:"pointer", padding:"4px 7px", borderRadius:6, fontFamily:"inherit" }}>
-                    <span style={{ width:9, height:9, borderRadius:"50%", background:c.dot, flexShrink:0 }} />
-                    <span style={{ fontSize:11, color:"#444" }}>{c.label}</span>
-                  </button>
-                );
-              })}
+      {/* Header */}
+      <div style={{display:"flex",alignItems:"center",gap:6,padding:"10px 12px 8px",
+        borderBottom:memo.collapsed?"none":`1px solid ${col.border}`,
+        cursor:draggable?"grab":"default"}}>
+        <div style={{position:"relative",flexShrink:0}}>
+          <button data-nodrag tabIndex={-1}
+            onClick={e=>{e.stopPropagation();setColorPickerId(showCP?null:memo.id);}}
+            style={{width:12,height:12,borderRadius:"50%",background:col.dot,border:"none",cursor:"pointer",padding:0,display:"block",outline:showCP?"2px solid #333":"none",outlineOffset:1}}/>
+          {showCP&&(
+            <div data-nodrag style={{position:"absolute",top:18,left:0,background:"#fff",border:"1px solid #ddd",borderRadius:10,padding:"6px 8px",boxShadow:"0 6px 22px rgba(0,0,0,0.16)",display:"flex",flexDirection:"column",gap:3,zIndex:200,minWidth:116}}>
+              {COLOR_KEYS.map(key=>{const c=COLORS[key];return(
+                <button key={key} data-nodrag tabIndex={-1}
+                  onClick={e=>{e.stopPropagation();upMemo(memo.id,{color:key});setColorPickerId(null);}}
+                  style={{display:"flex",alignItems:"center",gap:8,background:memo.color===key?"#f5f5f5":"none",border:"none",cursor:"pointer",padding:"4px 7px",borderRadius:6,fontFamily:"inherit"}}>
+                  <span style={{width:9,height:9,borderRadius:"50%",background:c.dot,flexShrink:0}}/>
+                  <span style={{fontSize:11,color:"#444"}}>{c.label}</span>
+                </button>
+              );})}
             </div>
           )}
         </div>
 
-        {/* Title */}
         {editTitle ? (
           <input data-nodrag autoFocus value={memo.title}
-            onChange={e => upMemo(memo.id, { title:e.target.value })}
-            onBlur={() => setEditTitle(false)}
-            onKeyDown={e => e.key==="Enter" && setEditTitle(false)}
-            style={{ flex:1, fontSize:13, fontWeight:700, border:"none", background:"transparent",
-              outline:"none", fontFamily:"inherit", color:"#2a2a2a" }} />
+            onChange={e=>upMemo(memo.id,{title:e.target.value})}
+            onBlur={()=>setEditTitle(false)}
+            onKeyDown={e=>e.key==="Enter"&&setEditTitle(false)}
+            style={{flex:1,fontSize:13,fontWeight:700,border:"none",background:"transparent",outline:"none",fontFamily:"inherit",color:"#2a2a2a"}}/>
         ) : (
-          <span onDoubleClick={() => setEditTitle(true)}
-            style={{ flex:1, fontSize:13, fontWeight:700, color:"#2a2a2a", cursor:"text",
-              overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>
-            {memo.title || "無題"}
+          <span onDoubleClick={()=>setEditTitle(true)}
+            style={{flex:1,fontSize:13,fontWeight:700,color:"#2a2a2a",cursor:"text",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+            {memo.title||"無題"}
           </span>
         )}
 
-        {/* Due badge */}
-        {memo.dueDate && (
-          <span style={{ fontSize:10,
-            color: isOverdue ? "#fff" : "#666",
-            background: isOverdue ? "#E05252" : "#f0f0f0",
-            padding:"2px 7px", borderRadius:6, fontWeight:700, whiteSpace:"nowrap",
-            display:"flex", alignItems:"center", gap:3,
-          }}>
-            {isOverdue && <span style={{fontSize:9}}>!</span>}
+        {memo.dueDate&&(
+          <span style={{fontSize:10,color:isOverdue?"#fff":"#666",background:isOverdue?"#E05252":"#f0f0f0",padding:"2px 7px",borderRadius:6,fontWeight:700,whiteSpace:"nowrap",display:"flex",alignItems:"center",gap:3}}>
+            {isOverdue&&<span style={{fontSize:9}}>!</span>}
             {memo.dueDate}
-            {memo.recur && <span style={{ opacity:0.75 }}>↺</span>}
+            {memo.recur&&<span style={{opacity:0.75}}>↺</span>}
           </span>
         )}
-
-        {progress !== null && (
-          <span style={{ fontSize:10, color:"#aaa", fontWeight:600 }}>{progress}%</span>
-        )}
-
-        <button data-nodrag tabIndex={-1} onClick={() => upMemo(memo.id, { collapsed:!memo.collapsed })}
-          style={{ background:"none", border:"none", cursor:"pointer", fontSize:12, color:"#ccc", padding:0, lineHeight:1 }}>
-          {memo.collapsed ? "▼" : "▲"}
+        {progress!==null&&<span style={{fontSize:10,color:"#aaa",fontWeight:600}}>{progress}%</span>}
+        <button data-nodrag tabIndex={-1} onClick={()=>upMemo(memo.id,{collapsed:!memo.collapsed})}
+          style={{background:"none",border:"none",cursor:"pointer",fontSize:12,color:"#ccc",padding:0,lineHeight:1}}>
+          {memo.collapsed?"▼":"▲"}
         </button>
       </div>
 
-      {/* ── Body ── */}
-      {!memo.collapsed && (
-        <div style={{ padding:"8px 12px 10px" }}>
-          {/* Progress bar */}
-          {progress !== null && (
-            <div style={{ height:3, borderRadius:2, background:"#eee", marginBottom:8, overflow:"hidden" }}>
-              <div style={{ width:`${progress}%`, height:"100%", background:col.dot, transition:"width 0.3s", borderRadius:2 }} />
+      {/* Body */}
+      {!memo.collapsed&&(
+        <div style={{padding:"8px 12px 10px"}}>
+          {progress!==null&&(
+            <div style={{height:3,borderRadius:2,background:"#eee",marginBottom:8,overflow:"hidden"}}>
+              <div style={{width:`${progress}%`,height:"100%",background:col.dot,transition:"width 0.3s",borderRadius:2}}/>
             </div>
           )}
-
-          {/* Notes */}
           {editNotes ? (
             <textarea data-nodrag autoFocus value={memo.notes}
-              onChange={e => upMemo(memo.id, { notes:e.target.value })}
-              onBlur={() => setEditNotes(false)}
+              onChange={e=>upMemo(memo.id,{notes:e.target.value})}
+              onBlur={()=>setEditNotes(false)}
               rows={3} placeholder="メモ・リンクなど..."
-              style={{ width:"100%", resize:"vertical", border:"1px solid #e0e0e0", borderRadius:7,
-                background:"#fafafa", fontSize:11, color:"#555", outline:"none", fontFamily:"inherit",
-                lineHeight:1.6, padding:"5px 7px", boxSizing:"border-box", marginBottom:6 }} />
+              style={{width:"100%",resize:"vertical",border:"1px solid #e0e0e0",borderRadius:7,background:"#fafafa",fontSize:11,color:"#555",outline:"none",fontFamily:"inherit",lineHeight:1.6,padding:"5px 7px",boxSizing:"border-box",marginBottom:6}}/>
           ) : (
-            <div data-nodrag onClick={() => setEditNotes(true)}
-              style={{ fontSize:11, color:memo.notes?"#555":"#ccc", marginBottom:memo.notes?8:4,
-                lineHeight:1.6, whiteSpace:"pre-wrap", wordBreak:"break-all", cursor:"text", minHeight:16 }}>
+            <div data-nodrag onClick={()=>setEditNotes(true)}
+              style={{fontSize:11,color:memo.notes?"#555":"#ccc",marginBottom:memo.notes?8:4,lineHeight:1.6,whiteSpace:"pre-wrap",wordBreak:"break-all",cursor:"text",minHeight:16}}>
               {memo.notes
-                ? memo.notes.split("\n").map((line,i) =>
+                ? memo.notes.split("\n").map((line,i)=>
                     /^https?:\/\//.test(line)
-                      ? <a key={i} href={line} target="_blank" rel="noreferrer"
-                          onClick={e => e.stopPropagation()}
-                          style={{ color:"#4A90D9", textDecoration:"underline", display:"block" }}>{line}</a>
-                      : <span key={i} style={{ display:"block" }}>{line || <>&nbsp;</>}</span>
+                      ? <a key={i} href={line} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{color:"#4A90D9",textDecoration:"underline",display:"block"}}>{line}</a>
+                      : <span key={i} style={{display:"block"}}>{line||<>&nbsp;</>}</span>
                   )
                 : "クリックしてメモを追加..."}
             </div>
           )}
 
-          {/* ── Checklist ── */}
-          {memo.items.map(item => (
-            <div key={item.id} style={{ display:"flex", alignItems:"center", gap:4,
-              marginBottom:4, paddingLeft:(item.indent||0)*20 }}>
-              {(item.indent||0) > 0 && (
-                <span style={{ width:7, height:7,
-                  borderLeft:`2px solid ${col.border}`, borderBottom:`2px solid ${col.border}`,
-                  borderRadius:"0 0 0 3px", flexShrink:0, marginRight:2 }} />
-              )}
+          {memo.items.map(item=>(
+            <div key={item.id} style={{display:"flex",alignItems:"center",gap:4,marginBottom:4,paddingLeft:(item.indent||0)*20}}>
+              {(item.indent||0)>0&&<span style={{width:7,height:7,borderLeft:`2px solid ${col.border}`,borderBottom:`2px solid ${col.border}`,borderRadius:"0 0 0 3px",flexShrink:0,marginRight:2}}/>}
               <input data-nodrag type="checkbox" checked={item.checked}
-                onChange={e => upItem(memo.id, item.id, { checked:e.target.checked })}
-                tabIndex={-1}
-                style={{ accentColor:col.dot, width:13, height:13, cursor:"pointer", flexShrink:0 }} />
+                onChange={e=>upItem(memo.id,item.id,{checked:e.target.checked})}
+                tabIndex={-1} style={{accentColor:col.dot,width:13,height:13,cursor:"pointer",flexShrink:0}}/>
               <input data-nodrag
-                ref={el => { inputRefs.current[item.id] = el; }}
+                ref={el=>{inputRefs.current[item.id]=el;}}
                 value={item.text}
-                onChange={e => upItem(memo.id, item.id, { text:e.target.value })}
-                onKeyDown={e => {
-                  if (e.key==="Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); const newId = addItem(memo.id, item.id); pendingFocusRef.current = newId; }
-                  if (e.key==="Tab")   { handleTab(e, item.id); }
-                  if (e.key==="Backspace" && item.text==="") { e.preventDefault(); delItem(memo.id, item.id); }
+                onChange={e=>upItem(memo.id,item.id,{text:e.target.value})}
+                onKeyDown={e=>{
+                  if(e.key==="Enter"&&!e.nativeEvent.isComposing){e.preventDefault();const newId=addItem(memo.id,item.id);pendingFocusRef.current=newId;}
+                  if(e.key==="Tab"){handleTab(e,item.id);}
+                  if(e.key==="Backspace"&&item.text===""){e.preventDefault();delItem(memo.id,item.id);}
                 }}
                 placeholder="タスクを入力..."
-                style={{ flex:1, fontSize:11, border:"none", background:"transparent", outline:"none",
-                  textDecoration:item.checked?"line-through":"none",
-                  color:item.checked?"#bbb":"#333", fontFamily:"inherit", cursor:"text" }} />
-              <button data-nodrag tabIndex={-1} onClick={() => delItem(memo.id, item.id)}
-                style={{ background:"none", border:"none", cursor:"pointer", color:"#ddd", fontSize:12, padding:0, lineHeight:1 }}>
-                ✕
-              </button>
+                style={{flex:1,fontSize:11,border:"none",background:"transparent",outline:"none",textDecoration:item.checked?"line-through":"none",color:item.checked?"#bbb":"#333",fontFamily:"inherit",cursor:"text"}}/>
+              <button data-nodrag tabIndex={-1} onClick={()=>delItem(memo.id,item.id)}
+                style={{background:"none",border:"none",cursor:"pointer",color:"#ddd",fontSize:12,padding:0,lineHeight:1}}>✕</button>
             </div>
           ))}
 
-          {/* ── Footer ── */}
-          <div style={{ display:"flex", gap:5, marginTop:9, alignItems:"center", flexWrap:"wrap" }}>
-            {/* Add task */}
-            <button data-nodrag tabIndex={-1} onClick={() => addItem(memo.id)}
-              style={{ fontSize:10, background:col.border, color:"#555", border:"none", borderRadius:6,
-                padding:"3px 8px", cursor:"pointer", fontFamily:"inherit" }}>
-              + タスク
+          {/* Footer */}
+          <div style={{display:"flex",gap:5,marginTop:9,alignItems:"center",flexWrap:"wrap"}}>
+            <button data-nodrag tabIndex={-1} onClick={()=>addItem(memo.id)}
+              style={{fontSize:10,background:col.border,color:"#555",border:"none",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontFamily:"inherit"}}>+ タスク</button>
+
+            <button data-nodrag tabIndex={-1} onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();setDatePopup(datePopup?.id===memo.id&&datePopup?.tab!=="link"?null:{id:memo.id,x:r.left,y:r.bottom+5});}}
+              style={{display:"flex",alignItems:"center",gap:4,fontSize:10,background:col.border,color:isOverdue?"#E05252":"#555",border:"none",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontFamily:"inherit"}}>
+              <IconCal size={10} color={isOverdue?"#E05252":"#777"}/><span>{memo.dueDate||"期限"}</span>
             </button>
 
-            {/* Date button — flat icon */}
-            <button data-nodrag tabIndex={-1} onClick={e => {
-              e.stopPropagation();
-              const r = e.currentTarget.getBoundingClientRect();
-              setDatePopup(datePopup?.id===memo.id && datePopup?.tab!=="link"
-                ? null : { id:memo.id, x:r.left, y:r.bottom+5 });
-            }}
-              style={{ display:"flex", alignItems:"center", gap:4,
-                fontSize:10, background:col.border,
-                color:isOverdue?"#E05252":"#555",
-                border:"none", borderRadius:6, padding:"3px 8px", cursor:"pointer", fontFamily:"inherit" }}>
-              <IconCal size={10} color={isOverdue?"#E05252":"#777"} />
-              <span>{memo.dueDate || "期限"}</span>
+            <button data-nodrag tabIndex={-1} onClick={e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();setDatePopup(datePopup?.id===memo.id&&datePopup?.tab==="link"?null:{id:memo.id,x:r.left,y:r.bottom+5,tab:"link"});}}
+              style={{display:"flex",alignItems:"center",gap:4,fontSize:10,background:memo.link?col.dot:col.border,color:memo.link?"#fff":"#555",border:"none",borderRadius:6,padding:"3px 8px",cursor:"pointer",fontFamily:"inherit"}}>
+              <IconLink size={10} color={memo.link?"#fff":"#777"}/>
+              {memo.link?<a href={memo.link} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{color:"#fff",textDecoration:"none"}}>開く</a>:<span>URL</span>}
             </button>
 
-            {/* Link button — flat icon */}
-            <button data-nodrag tabIndex={-1} onClick={e => {
-              e.stopPropagation();
-              const r = e.currentTarget.getBoundingClientRect();
-              setDatePopup(datePopup?.id===memo.id && datePopup?.tab==="link"
-                ? null : { id:memo.id, x:r.left, y:r.bottom+5, tab:"link" });
-            }}
-              style={{ display:"flex", alignItems:"center", gap:4,
-                fontSize:10,
-                background: memo.link ? col.dot : col.border,
-                color: memo.link ? "#fff" : "#555",
-                border:"none", borderRadius:6, padding:"3px 8px", cursor:"pointer", fontFamily:"inherit" }}>
-              <IconLink size={10} color={memo.link?"#fff":"#777"} />
-              {memo.link
-                ? <a href={memo.link} target="_blank" rel="noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    style={{ color:"#fff", textDecoration:"none" }}>開く</a>
-                : <span>URL</span>
-              }
-            </button>
-
-            {/* ── ••• Action menu (archive + delete) ── */}
-            <div style={{ marginLeft:"auto", position:"relative" }}>
+            <div style={{marginLeft:"auto",position:"relative"}}>
               <button data-nodrag tabIndex={-1}
-                onClick={e => { e.stopPropagation(); setActionMenuId(showAM ? null : memo.id); }}
-                title="アクション"
-                style={{
-                  display:"flex", alignItems:"center", justifyContent:"center",
-                  background: allDone && total > 0 ? "#E8F5EC" : col.border,
-                  border:"none", borderRadius:6, padding:"3px 8px", cursor:"pointer",
-                  color: allDone && total > 0 ? "#3A9E5A" : "#777",
-                }}>
-                <IconDots size={13} color={allDone && total > 0 ? "#3A9E5A" : "#999"} />
+                onClick={e=>{e.stopPropagation();setActionMenuId(showAM?null:memo.id);}}
+                style={{display:"flex",alignItems:"center",justifyContent:"center",background:allDone&&total>0?"#E8F5EC":col.border,border:"none",borderRadius:6,padding:"3px 8px",cursor:"pointer",color:allDone&&total>0?"#3A9E5A":"#777"}}>
+                <IconDots size={13} color={allDone&&total>0?"#3A9E5A":"#999"}/>
               </button>
-
-              {showAM && (
-                <div data-nodrag style={{ position:"absolute", bottom:"calc(100% + 4px)", right:0,
-                  background:"#fff", border:"1px solid #e0e0e0", borderRadius:10, overflow:"hidden",
-                  boxShadow:"0 6px 20px rgba(0,0,0,0.14)", zIndex:200, minWidth:130 }}>
+              {showAM&&(
+                <div data-nodrag style={{position:"absolute",bottom:"calc(100% + 4px)",right:0,background:"#fff",border:"1px solid #e0e0e0",borderRadius:10,overflow:"hidden",boxShadow:"0 6px 20px rgba(0,0,0,0.14)",zIndex:200,minWidth:130}}>
                   <button data-nodrag tabIndex={-1}
-                    onClick={e => {
-                      e.stopPropagation();
-                      setActionMenuId(null);
-                      confirmThen(
-                        memo.recur && memo.dueDate
-                          ? `「${memo.title}」を完了として記録し、\n次の期限（${addDate(memo.dueDate, memo.recur)}）に引き継ぎますか？`
-                          : `「${memo.title}」をアーカイブしますか？`,
-                        memo.id, "archive"
-                      );
-                    }}
-                    style={{ display:"block", width:"100%", textAlign:"left", padding:"9px 14px",
-                      fontSize:11, border:"none", background:"none", cursor:"pointer",
-                      fontFamily:"inherit", color:"#3A9E5A",
-                      borderBottom:"1px solid #f0f0f0" }}>
+                    onClick={e=>{e.stopPropagation();setActionMenuId(null);confirmThen(memo.recur&&memo.dueDate?`「${memo.title}」を完了として記録し、\n次の期限（${addDate(memo.dueDate,memo.recur)}）に引き継ぎますか？`:`「${memo.title}」をアーカイブしますか？`,memo.id,"archive");}}
+                    style={{display:"block",width:"100%",textAlign:"left",padding:"9px 14px",fontSize:11,border:"none",background:"none",cursor:"pointer",fontFamily:"inherit",color:"#3A9E5A",borderBottom:"1px solid #f0f0f0"}}>
                     📦 アーカイブ
                   </button>
                   <button data-nodrag tabIndex={-1}
-                    onClick={e => {
-                      e.stopPropagation();
-                      setActionMenuId(null);
-                      confirmThen(
-                        `「${memo.title}」を削除しますか？\nこの操作は取り消せません。`,
-                        memo.id, "delete"
-                      );
-                    }}
-                    style={{ display:"block", width:"100%", textAlign:"left", padding:"9px 14px",
-                      fontSize:11, border:"none", background:"none", cursor:"pointer",
-                      fontFamily:"inherit", color:"#E05252" }}>
+                    onClick={e=>{e.stopPropagation();setActionMenuId(null);confirmThen(`「${memo.title}」を削除しますか？\nこの操作は取り消せません。`,memo.id,"delete");}}
+                    style={{display:"block",width:"100%",textAlign:"left",padding:"9px 14px",fontSize:11,border:"none",background:"none",cursor:"pointer",fontFamily:"inherit",color:"#E05252"}}>
                     🗑 削除
                   </button>
                 </div>
@@ -535,175 +443,92 @@ function MemoCard({ memo, draggable, upMemo, addItem, upItem, delItem, indentIte
 // ─── Manual View ──────────────────────────────────────────────────────────────
 function ManualView() {
   const S = {
-    section: { marginBottom:36 },
-    h2: { fontSize:16, fontWeight:700, color:"#1C1C1E", marginBottom:16, paddingBottom:8, borderBottom:"2px solid #E2DFD9", fontFamily:"'Noto Sans JP',sans-serif" },
-    p:  { fontSize:12, color:"#555", lineHeight:1.8, margin:"0 0 10px", fontFamily:"'Noto Sans JP',sans-serif" },
-    kbd: { fontSize:10, background:"#f0f0f0", border:"1px solid #ddd", borderRadius:4, padding:"1px 7px", fontFamily:"monospace", color:"#333" },
-    row: { display:"flex", alignItems:"flex-start", gap:10, marginBottom:8 },
-    dot: (c) => ({ width:10, height:10, borderRadius:"50%", background:c, flexShrink:0, marginTop:4 }),
-    tag: { fontSize:10, background:"#F0F6FF", border:"1px solid #7EB8F7", color:"#4A90D9", borderRadius:6, padding:"2px 8px", whiteSpace:"nowrap" },
-    card: { background:"#fff", border:"1px solid #E2DFD9", borderRadius:12, padding:"14px 18px", marginBottom:12 },
-    tip: { fontSize:11, color:"#4A90D9", background:"#EFF6FF", borderRadius:8, padding:"8px 12px", marginTop:10, lineHeight:1.6, fontFamily:"'Noto Sans JP',sans-serif" },
+    section: {marginBottom:36},
+    h2: {fontSize:16,fontWeight:700,color:"#1C1C1E",marginBottom:16,paddingBottom:8,borderBottom:"2px solid #E2DFD9",fontFamily:"'Noto Sans JP',sans-serif"},
+    p:  {fontSize:12,color:"#555",lineHeight:1.8,margin:"0 0 10px",fontFamily:"'Noto Sans JP',sans-serif"},
+    kbd: {fontSize:10,background:"#f0f0f0",border:"1px solid #ddd",borderRadius:4,padding:"1px 7px",fontFamily:"monospace",color:"#333"},
+    row: {display:"flex",alignItems:"flex-start",gap:10,marginBottom:8},
+    dot: (c)=>({width:10,height:10,borderRadius:"50%",background:c,flexShrink:0,marginTop:4}),
+    tag: {fontSize:10,background:"#F0F6FF",border:"1px solid #7EB8F7",color:"#4A90D9",borderRadius:6,padding:"2px 8px",whiteSpace:"nowrap"},
+    card: {background:"#fff",border:"1px solid #E2DFD9",borderRadius:12,padding:"14px 18px",marginBottom:12},
+    tip: {fontSize:11,color:"#4A90D9",background:"#EFF6FF",borderRadius:8,padding:"8px 12px",marginTop:10,lineHeight:1.6,fontFamily:"'Noto Sans JP',sans-serif"},
   };
-
   const sections = [
-    { title:"TaskBoard の思想", content:(
-      <>
-        <p style={S.p}><strong>「タスクをぱっと見で把握できること」</strong>を最優先に設計。メモ一枚＝プロジェクト、チェックリスト＝タスク。色と位置だけで全体を把握できるシンプルな構造です。</p>
-        <div style={S.tip}>💡 メモを上に置くほど高優先度。色で「いまどのフェーズか」を一目で伝えます。</div>
-      </>
-    )},
-    { title:"メモの基本操作", content:(
-      <>
-        <div style={S.card}>
-          {[
-            ["#E8A000","タイトル部分をドラッグ → メモを移動（Boardビューのみ）"],
-            ["#C4BFB8","Boardの空きスペースをダブルクリック → そこに新規メモを作成"],
-            ["#4A90D9","タイトルをダブルクリック → タイトル編集"],
-            ["#3A9E5A","メモ本文エリアをクリック → ノート（自由テキスト）を編集"],
-            ["#E05252","右上 ▲/▼ → 折り畳み（タイトルのみ表示）"],
-            ["#555","左上の色丸をクリック → ステータス（色）を変更"],
-          ].map(([c,t]) => (
-            <div key={t} style={S.row}><span style={S.dot(c)}/><span style={{ fontSize:12, color:"#333", fontFamily:"'Noto Sans JP',sans-serif" }}>{t}</span></div>
-          ))}
-        </div>
-        <div style={S.tip}>💡 http/https で始まる行はリンクとして表示されます。</div>
-      </>
-    )},
-    { title:"タスク（チェックリスト）", content:(
-      <>
-        <p style={S.p}>チェックリストはそのままクリックして編集できます。</p>
-        <div style={S.card}>
-          {[
-            [<><span style={S.kbd}>Enter</span></>, "カーソル下に新しいタスクを追加"],
-            [<><span style={S.kbd}>Tab</span></>, "インデントを下げる（サブタスク化）最大2段階"],
-            [<><span style={S.kbd}>Shift+Tab</span></>, "インデントを上げる（親タスク化）"],
-            [<><span style={S.kbd}>Backspace</span></>, "空のタスク行を削除"],
-          ].map(([k,d],i) => (
-            <div key={i} style={{ ...S.row, paddingBottom:6, borderBottom:i<3?"1px solid #f5f5f5":"none", marginBottom:6 }}>
-              <span style={{ flexShrink:0 }}>{k}</span>
-              <span style={{ fontSize:12, color:"#555", fontFamily:"'Noto Sans JP',sans-serif" }}>{d}</span>
-            </div>
-          ))}
-        </div>
-        <div style={S.tip}>💡 インデント後もカーソルは同じ入力欄に留まります。連続Tabも快適です。</div>
-      </>
-    )},
-    { title:"色とステータス", content:(
-      <>
-        {Object.entries(COLORS).map(([k,c]) => (
-          <div key={k} style={{ ...S.row, padding:"6px 10px", background:c.bg, border:`1px solid ${c.border}`, borderRadius:8, marginBottom:6 }}>
-            <span style={S.dot(c.dot)}/>
-            <div>
-              <span style={{ fontSize:12, fontWeight:700, color:"#333", fontFamily:"'Noto Sans JP',sans-serif" }}>{c.label}</span>
-              <span style={{ fontSize:11, color:"#777", marginLeft:10, fontFamily:"'Noto Sans JP',sans-serif" }}>
-                {k==="default"&&"まだ着手していないメモ・参照資料"}
-                {k==="amber"  &&"現在進行中のプロジェクト"}
-                {k==="green"  &&"ほぼ完了・最終確認待ち"}
-                {k==="red"    &&"締め切り間近・緊急対応が必要"}
-                {k==="blue"   &&"参考資料・アーカイブ前の記録"}
-              </span>
-            </div>
-          </div>
-        ))}
-      </>
-    )},
-    { title:"期限・繰り返し・URL", content:(
-      <>
-        <div style={S.card}>
-          <p style={{ ...S.p, marginBottom:6 }}><strong>カレンダーアイコン</strong>をタップ → 期限日と繰り返しを設定。繰り返し設定があるメモをアーカイブすると次の期限で自動再作成されます（タスクはリセット）。</p>
-          <p style={{ ...S.p, margin:0 }}><strong>リンクアイコン</strong>でURL を1件紐付け。設定後は「開く」ボタンで直接ジャンプできます。</p>
-        </div>
-        <div style={S.tip}>💡 期限切れのバッジは赤色で強調されます。</div>
-      </>
-    )},
-    { title:"優先度ゾーン（Board）", content:(
-      <>
-        <p style={S.p}>ボード上の縦位置が優先度を表します。上が HIGH PRIORITY、中が MID、下が LOW です。ドラッグで移動させるだけで優先度が変わります。</p>
-        <div style={S.card}>
-          <div style={S.row}><span style={S.dot("#4A90D9")}/><span style={{ fontSize:12, color:"#333", fontFamily:"'Noto Sans JP',sans-serif" }}>空きスペースをダブルクリック → その位置に新規メモを直接作成</span></div>
-          <div style={S.row}><span style={S.dot("#3A9E5A")}/><span style={{ fontSize:12, color:"#333", fontFamily:"'Noto Sans JP',sans-serif" }}>カードをドラッグするとそのカードが最前面に浮上する（重なり解消）</span></div>
-          <div style={S.row}><span style={S.dot("#E8A000")}/><span style={{ fontSize:12, color:"#333", fontFamily:"'Noto Sans JP',sans-serif" }}><strong>⊞ Tidy ボタン</strong>（ボード右上）→ 全カードをゾーン内で整列・重なりを一括解消</span></div>
-        </div>
-        <div style={S.tip}>💡 折り畳んだメモが重なって見えなくなった場合は ⊞ Tidy で一発解決できます。</div>
-      </>
-    )},
-    { title:"アーカイブと削除", content:(
-      <>
-        <p style={S.p}>フッターの <strong>••• ボタン</strong> をタップするとアーカイブ／削除を選択できます。どちらも確認ダイアログが表示されます。</p>
-        <p style={S.p}>アーカイブはデータを保持したまま非表示にします。右上の「📦 Archive」ボタンから復元・削除が可能です。削除はデータを完全に消去します。</p>
-        <div style={S.tip}>💡 迷ったらアーカイブ。削除は取り消せません。</div>
-      </>
-    )},
-    { title:"ビュー一覧", content:(
-      <div style={S.card}>
-        {[
-          ["Board","メモを自由配置。優先度ゾーンで整理。メイン画面。"],
-          ["Today","今日が期限のメモ＋期限未設定で未完了タスクがあるメモ。"],
-          ["Weekly","今週の日付グリッド。期限なしメモは下部に一覧表示。"],
-          ["Calendar","月次カレンダー。期限が設定されたメモが日付セルに表示。"],
-          ["Manual","このページ。"],
-        ].map(([n,d]) => (
-          <div key={n} style={{ ...S.row, paddingBottom:8, borderBottom:"1px solid #f0f0f0", marginBottom:8 }}>
-            <span style={{ ...S.tag, flexShrink:0 }}>{n}</span>
-            <span style={{ fontSize:12, color:"#555", fontFamily:"'Noto Sans JP',sans-serif" }}>{d}</span>
-          </div>
-        ))}
-      </div>
-    )},
+    {title:"TaskBoard の思想",content:(<><p style={S.p}><strong>「タスクをぱっと見で把握できること」</strong>を最優先に設計。メモ一枚＝プロジェクト、チェックリスト＝タスク。色と位置だけで全体を把握できるシンプルな構造です。</p><div style={S.tip}>💡 メモを上に置くほど高優先度。色で「いまどのフェーズか」を一目で伝えます。</div></>)},
+    {title:"メモの基本操作",content:(<><div style={S.card}>{[["#E8A000","タイトル部分をドラッグ → メモを移動（Boardビューのみ）"],["#C4BFB8","Boardの空きスペースをダブルクリック → そこに新規メモを作成"],["#4A90D9","タイトルをダブルクリック → タイトル編集"],["#3A9E5A","メモ本文エリアをクリック → ノート（自由テキスト）を編集"],["#E05252","右上 ▲/▼ → 折り畳み（タイトルのみ表示）"],["#555","左上の色丸をクリック → ステータス（色）を変更"]].map(([c,t])=>(<div key={t} style={S.row}><span style={S.dot(c)}/><span style={{fontSize:12,color:"#333",fontFamily:"'Noto Sans JP',sans-serif"}}>{t}</span></div>))}</div><div style={S.tip}>💡 http/https で始まる行はリンクとして表示されます。</div></>)},
+    {title:"エリア機能",content:(<><div style={S.card}>{[["#E8A000","「+ エリア」ボタン → ボード上に名前付きエリア（四角）を追加"],["#4A90D9","エリアのタイトルバーをドラッグ → 移動"],["#3A9E5A","右下のハンドルをドラッグ → サイズ変更"],["#C4BFB8","タイトルをダブルクリック → 名前を編集"],["#E05252","色丸ボタン → エリアの色を変更（ホバー時に表示）"],["#555","✕ボタン → エリアを削除（ホバー時に表示）"]].map(([c,t])=>(<div key={t} style={S.row}><span style={S.dot(c)}/><span style={{fontSize:12,color:"#333",fontFamily:"'Noto Sans JP',sans-serif"}}>{t}</span></div>))}</div><div style={S.tip}>💡 エリアはカードの後ろ（下レイヤー）に表示されます。チームやフェーズの仕切りとして使えます。</div></>)},
+    {title:"ズームとスクロール",content:(<><div style={S.card}>{[["#4A90D9","Ctrl + スクロール（またはトラックパッドのピンチ）→ ズームイン・アウト"],["#E8A000","ボード右上の −/+ ボタン → ズーム調整"],["#3A9E5A","100% ボタン → ズームをリセット"],["#555","ボードは縦横にスクロール可能（3000×1800px）"]].map(([c,t])=>(<div key={t} style={S.row}><span style={S.dot(c)}/><span style={{fontSize:12,color:"#333",fontFamily:"'Noto Sans JP',sans-serif"}}>{t}</span></div>))}</div><div style={S.tip}>💡 ズームはカーソル位置を中心に拡大・縮小します。</div></>)},
+    {title:"タスク（チェックリスト）",content:(<><div style={S.card}>{[[<><span style={S.kbd}>Enter</span></>,"カーソル下に新しいタスクを追加"],[<><span style={S.kbd}>Tab</span></>,"インデントを下げる（サブタスク化）最大2段階"],[<><span style={S.kbd}>Shift+Tab</span></>,"インデントを上げる（親タスク化）"],[<><span style={S.kbd}>Backspace</span></>,"空のタスク行を削除"]].map(([k,d],i)=>(<div key={i} style={{...S.row,paddingBottom:6,borderBottom:i<3?"1px solid #f5f5f5":"none",marginBottom:6}}><span style={{flexShrink:0}}>{k}</span><span style={{fontSize:12,color:"#555",fontFamily:"'Noto Sans JP',sans-serif"}}>{d}</span></div>))}</div></>)},
+    {title:"色とステータス",content:(<>{Object.entries(COLORS).map(([k,c])=>(<div key={k} style={{...S.row,padding:"6px 10px",background:c.bg,border:`1px solid ${c.border}`,borderRadius:8,marginBottom:6}}><span style={S.dot(c.dot)}/><div><span style={{fontSize:12,fontWeight:700,color:"#333",fontFamily:"'Noto Sans JP',sans-serif"}}>{c.label}</span><span style={{fontSize:11,color:"#777",marginLeft:10,fontFamily:"'Noto Sans JP',sans-serif"}}>{k==="default"&&"まだ着手していないメモ・参照資料"}{k==="amber"&&"現在進行中のプロジェクト"}{k==="green"&&"ほぼ完了・最終確認待ち"}{k==="red"&&"締め切り間近・緊急対応が必要"}{k==="blue"&&"参考資料・アーカイブ前の記録"}</span></div></div>))}</>)},
+    {title:"アーカイブと削除",content:(<><p style={S.p}>フッターの <strong>••• ボタン</strong> をタップするとアーカイブ／削除を選択できます。アーカイブはデータを保持したまま非表示にします。削除は完全消去です。</p><div style={S.tip}>💡 迷ったらアーカイブ。削除は取り消せません。</div></>)},
+    {title:"ビュー一覧",content:(<div style={S.card}>{[["Board","メモを自由配置。優先度ゾーンで整理。エリア・ズーム対応。"],["Today","今日が期限のメモ＋未完了タスクがあるメモ。"],["Weekly","今週の日付グリッド表示。"],["Calendar","月次カレンダー表示。"],["Manual","このページ。"]].map(([n,d])=>(<div key={n} style={{...S.row,paddingBottom:8,borderBottom:"1px solid #f0f0f0",marginBottom:8}}><span style={{...S.tag,flexShrink:0}}>{n}</span><span style={{fontSize:12,color:"#555",fontFamily:"'Noto Sans JP',sans-serif"}}>{d}</span></div>))}</div>)},
   ];
-
   return (
-    <div style={{ padding:"28px 32px", maxWidth:720, margin:"0 auto" }}>
-      <h1 style={{ fontSize:22, fontWeight:700, color:"#1C1C1E", marginBottom:6, fontFamily:"'Noto Sans JP',sans-serif" }}>
-        TaskBoard Manual
-      </h1>
-      <p style={{ fontSize:12, color:"#aaa", marginBottom:36, fontFamily:"'Noto Sans JP',sans-serif" }}>
-        ver 1.0
-      </p>
-      {sections.map(sec => (
-        <div key={sec.title} style={S.section}>
-          <h2 style={S.h2}>{sec.title}</h2>
-          {sec.content}
-        </div>
-      ))}
+    <div style={{padding:"28px 32px",maxWidth:720,margin:"0 auto"}}>
+      <h1 style={{fontSize:22,fontWeight:700,color:"#1C1C1E",marginBottom:6,fontFamily:"'Noto Sans JP',sans-serif"}}>TaskBoard Manual</h1>
+      <p style={{fontSize:12,color:"#aaa",marginBottom:36,fontFamily:"'Noto Sans JP',sans-serif"}}>ver 2.0</p>
+      {sections.map(sec=>(<div key={sec.title} style={S.section}><h2 style={S.h2}>{sec.title}</h2>{sec.content}</div>))}
     </div>
   );
 }
 
 // ─── Main App ─────────────────────────────────────────────────────────────────
 function App() {
-  const [memos, setMemos]                   = useState(INITIAL_MEMOS);
-  const memosRef = useRef(INITIAL_MEMOS);   // always points to latest memos
-  // keep ref in sync — runs after every render
+  const [memos, setMemos]                 = useState(INITIAL_MEMOS);
+  const [areas, setAreas]                 = useState(INITIAL_AREAS);
+  const memosRef = useRef(INITIAL_MEMOS);
   useEffect(() => { memosRef.current = memos; });
-  const [view,  setView]                    = useState("Board");
-  const [showArchive, setShowArchive]       = useState(false);
-  const [calMonth, setCalMonth]             = useState(() => { const d=new Date(); return {y:d.getFullYear(),m:d.getMonth()}; });
-  const [confirm, setConfirm]               = useState(null);
-  const [colorPickerId, setColorPickerId]   = useState(null);
-  const [datePopup, setDatePopup]           = useState(null);
-  const [actionMenuId, setActionMenuId]     = useState(null); // ••• menu
-  const boardRef  = useRef(null);
-  const dragRef   = useRef(null);
-  const dblRef    = useRef(null); // tracks if mousedown was a drag
 
-  // ── Sync ──────────────────────────────────────────────────────────────────
-  const [syncStatus, setSyncStatus] = useState("loading");
+  const [zoom,        setZoom]            = useState(1);
+  const zoomRef = useRef(1);
+  useEffect(() => { zoomRef.current = zoom; }, [zoom]);
+
+  const [view,        setView]            = useState("Board");
+  const [showArchive, setShowArchive]     = useState(false);
+  const [calMonth,    setCalMonth]        = useState(() => { const d=new Date(); return {y:d.getFullYear(),m:d.getMonth()}; });
+  const [confirm,     setConfirm]         = useState(null);
+  const [colorPickerId,setColorPickerId]  = useState(null);
+  const [datePopup,   setDatePopup]       = useState(null);
+  const [actionMenuId,setActionMenuId]    = useState(null);
+  const [syncStatus,  setSyncStatus]      = useState("loading");
+
+  const containerRef = useRef(null); // scrollable board container
+  const boardRef     = useRef(null); // scaled inner board
+  const dragRef      = useRef(null);
   const saveTimerRef = useRef(null);
 
+  // ── Persistence ─────────────────────────────────────────────────────────────
   useEffect(() => {
     (async () => {
       try {
         const { data } = await supabase.from("boards").select("data").eq("id","default").maybeSingle();
         if (data?.data) {
-          setMemos(data.data); memosRef.current = data.data;
-          try { localStorage.setItem("taskboard-v1", JSON.stringify(data.data)); } catch {}
+          const d = data.data;
+          const m = Array.isArray(d) ? d : (d.memos || INITIAL_MEMOS);
+          const a = Array.isArray(d) ? [] : (d.areas || []);
+          setMemos(m); memosRef.current = m; setAreas(a);
+          try { localStorage.setItem("taskboard-v2", JSON.stringify({memos:m,areas:a})); } catch {}
         } else {
-          try { const s = localStorage.getItem("taskboard-v1"); if (s) { const p=JSON.parse(s); setMemos(p); memosRef.current=p; } } catch {}
+          try {
+            const s = localStorage.getItem("taskboard-v2") || localStorage.getItem("taskboard-v1");
+            if (s) {
+              const p = JSON.parse(s);
+              const m = Array.isArray(p) ? p : (p.memos || INITIAL_MEMOS);
+              const a = Array.isArray(p) ? [] : (p.areas || []);
+              setMemos(m); memosRef.current = m; setAreas(a);
+            }
+          } catch {}
         }
       } catch {
-        try { const s = localStorage.getItem("taskboard-v1"); if (s) { const p=JSON.parse(s); setMemos(p); memosRef.current=p; } } catch {}
+        try {
+          const s = localStorage.getItem("taskboard-v2") || localStorage.getItem("taskboard-v1");
+          if (s) {
+            const p = JSON.parse(s);
+            const m = Array.isArray(p) ? p : (p.memos || INITIAL_MEMOS);
+            const a = Array.isArray(p) ? [] : (p.areas || []);
+            setMemos(m); memosRef.current = m; setAreas(a);
+          }
+        } catch {}
       }
       setSyncStatus("idle");
     })();
@@ -711,22 +536,61 @@ function App() {
 
   useEffect(() => {
     if (syncStatus === "loading") return;
-    try { localStorage.setItem("taskboard-v1", JSON.stringify(memos)); } catch {}
+    const payload = { memos, areas };
+    try { localStorage.setItem("taskboard-v2", JSON.stringify(payload)); } catch {}
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     setSyncStatus("saving");
     saveTimerRef.current = setTimeout(async () => {
       try {
-        const { error } = await supabase.from("boards").upsert({ id:"default", data:memos, updated_at:new Date().toISOString() }, { onConflict: "id" });
+        const { error } = await supabase.from("boards").upsert({ id:"default", data:payload, updated_at:new Date().toISOString() }, { onConflict:"id" });
         if (error) throw error;
         setSyncStatus("saved");
         setTimeout(() => setSyncStatus("idle"), 2000);
       } catch { setSyncStatus("error"); }
     }, 1200);
-  }, [memos]);
+  }, [memos, areas]);
 
-  // Memo helpers
+  // ── Zoom via Ctrl+Wheel ──────────────────────────────────────────────────────
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const handler = (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      // Scale delta proportionally — trackpad pinch sends small fractional deltaY,
+      // mouse wheel sends large values (±100). Sensitivity factor 0.003 feels natural.
+      const sensitivity = 0.003;
+      const delta = -e.deltaY * sensitivity;
+      const cur = zoomRef.current;
+      const next = Math.max(0.25, Math.min(2.5, Math.round((cur + delta) * 100) / 100));
+      if (next === cur) return;
+      const rect = el.getBoundingClientRect();
+      const cx = e.clientX - rect.left + el.scrollLeft;
+      const cy = e.clientY - rect.top  + el.scrollTop;
+      const factor = next / cur;
+      setZoom(next);
+      requestAnimationFrame(() => {
+        el.scrollLeft = cx * factor - (e.clientX - rect.left);
+        el.scrollTop  = cy * factor - (e.clientY - rect.top);
+      });
+    };
+    el.addEventListener("wheel", handler, { passive: false });
+    return () => el.removeEventListener("wheel", handler);
+  }, []);
+
+  // ── Coordinate conversion ───────────────────────────────────────────────────
+  const screenToBoard = (clientX, clientY) => {
+    const el = containerRef.current;
+    if (!el) return { x: clientX, y: clientY };
+    const rect = el.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left + el.scrollLeft) / zoomRef.current,
+      y: (clientY - rect.top  + el.scrollTop ) / zoomRef.current,
+    };
+  };
+
+  // ── Memo helpers ─────────────────────────────────────────────────────────────
   const upMemo = (id, patch) => setMemos(ms => ms.map(m => m.id===id ? {...m,...patch} : m));
-
   const confirmThen = (message, id, action) => setConfirm({ message, id, action });
   const executeConfirm = () => {
     if (!confirm) return;
@@ -734,203 +598,228 @@ function App() {
     if (action==="archive") {
       const memo = memos.find(m => m.id===id);
       if (memo?.recur && memo.dueDate) {
-        setMemos(ms => ms.map(m => m.id!==id ? m : {
-          ...m, dueDate:addDate(memo.dueDate, memo.recur),
-          items: m.items.map(i => ({...i, checked:false})),
-        }));
-      } else {
-        upMemo(id, { archived:true });
-      }
+        setMemos(ms => ms.map(m => m.id!==id ? m : { ...m, dueDate:addDate(memo.dueDate,memo.recur), items:m.items.map(i=>({...i,checked:false})) }));
+      } else { upMemo(id, {archived:true}); }
     } else if (action==="delete") {
       setMemos(ms => ms.filter(m => m.id!==id));
     }
     setConfirm(null);
   };
 
-  // Add memo — at specific (x,y) or random
-  const addMemoAt = (x, y) => {
-    const rect = boardRef.current?.getBoundingClientRect() || {left:0, top:0};
-    setMemos(ms => [...ms, {
-      id:genId(), title:"新しいメモ", color:"default", collapsed:false, archived:false,
-      x: Math.max(0, x - rect.left),
-      y: Math.max(0, y - rect.top),
-      dueDate:"", recur:"", link:"", notes:"", items:[],
-    }]);
+  const addMemoAt = (clientX, clientY) => {
+    const { x, y } = screenToBoard(clientX, clientY);
+    setMemos(ms => [...ms, { id:genId(), title:"新しいメモ", color:"default", collapsed:false, archived:false,
+      x:Math.max(0,x), y:Math.max(0,y), dueDate:"", recur:"", link:"", notes:"", items:[] }]);
   };
   const addMemoRandom = () => {
-    const rect = boardRef.current?.getBoundingClientRect() || {width:800, height:600};
-    addMemoAt(rect.left + 40 + Math.random()*(rect.width-300), rect.top + 40 + Math.random()*200);
+    setMemos(ms => [...ms, { id:genId(), title:"新しいメモ", color:"default", collapsed:false, archived:false,
+      x:40+Math.random()*(BOARD_W-340), y:40+Math.random()*400, dueDate:"", recur:"", link:"", notes:"", items:[] }]);
   };
 
-  // Bring a memo to the front by moving it to the end of the array
   const bringToFront = (id) => {
     setMemos(ms => {
-      const idx = ms.findIndex(m => m.id === id);
-      if (idx === -1 || idx === ms.length - 1) return ms;
-      const next = [...ms];
-      next.push(next.splice(idx, 1)[0]);
-      return next;
+      const idx = ms.findIndex(m => m.id===id);
+      if (idx===-1 || idx===ms.length-1) return ms;
+      const next = [...ms]; next.push(next.splice(idx,1)[0]); return next;
     });
   };
 
-  // Drag on board cards
+  // Card drag
   const onMouseDown = (e, id) => {
     if (e.target.closest("[data-nodrag]")) return;
     e.preventDefault();
-    dblRef.current = false;
-    bringToFront(id); // always render dragged card on top
+    bringToFront(id);
     const memo = memos.find(m => m.id===id);
-    dragRef.current = { id, ox:e.clientX-memo.x, oy:e.clientY-memo.y };
+    const { x:bx, y:by } = screenToBoard(e.clientX, e.clientY);
+    dragRef.current = { id, ox:bx-memo.x, oy:by-memo.y };
     const onMove = ev => {
       if (!dragRef.current) return;
-      dblRef.current = true;
-      const {id,ox,oy} = dragRef.current;
-      upMemo(id, { x:Math.max(0,ev.clientX-ox), y:Math.max(0,ev.clientY-oy) });
+      const { id, ox, oy } = dragRef.current;
+      const { x, y } = screenToBoard(ev.clientX, ev.clientY);
+      upMemo(id, { x:Math.max(0,x-ox), y:Math.max(0,y-oy) });
     };
-    const onUp = () => {
-      dragRef.current = null;
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
+    const onUp = () => { dragRef.current=null; window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); };
     window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
+    window.addEventListener("mouseup",   onUp);
   };
 
-  // Tidy: auto-arrange cards in columns within each zone, no overlap
+  // Tidy board
   const tidyBoard = () => {
-    const CARD_W = 265, GAP = 16, PADDING = 20;
-    const boardW = boardRef.current?.offsetWidth || 900;
-    const cols = Math.max(1, Math.floor((boardW - PADDING * 2 + GAP) / (CARD_W + GAP)));
-    const ZONES = [
-      { minY:  0, maxY: 267, startY:  24 },
-      { minY:267, maxY: 507, startY: 291 },
-      { minY:507, maxY:Infinity, startY: 531 },
-    ];
-    const act = memos.filter(m => !m.archived);
+    const CARD_W=265, GAP=16, PADDING=20;
+    const boardW = boardRef.current?.offsetWidth || BOARD_W;
+    const cols   = Math.max(1, Math.floor((boardW - PADDING*2 + GAP) / (CARD_W + GAP)));
+    const act    = memos.filter(m => !m.archived);
     const positioned = [...memos];
     ZONES.forEach(zone => {
-      const inZone = act.filter(m => m.y >= zone.minY && m.y < zone.maxY);
+      const inZone = act.filter(m => m.y >= zone.top && m.y < zone.top + zone.h);
       inZone.forEach((memo, i) => {
-        const col = i % cols;
-        const row = Math.floor(i / cols);
-        const x = PADDING + col * (CARD_W + GAP);
-        const y = zone.startY + row * (200 + GAP); // rough card height estimate
-        const idx = positioned.findIndex(m => m.id === memo.id);
-        if (idx !== -1) positioned[idx] = { ...positioned[idx], x, y };
+        const col = i % cols, row = Math.floor(i / cols);
+        const nx = PADDING + col*(CARD_W+GAP);
+        const ny = zone.startY + row*(220+GAP);
+        const idx = positioned.findIndex(m => m.id===memo.id);
+        if (idx!==-1) positioned[idx] = {...positioned[idx], x:nx, y:ny};
       });
     });
     setMemos(positioned);
   };
 
-  // Board double-click → create memo at position
   const onBoardDblClick = (e) => {
-    // Only fire if the dblclick target is the board background, not a card
     if (e.target.closest("[data-memoid]")) return;
+    if (e.target.closest("[data-areaid]")) return;
     addMemoAt(e.clientX, e.clientY);
   };
 
-  // Item helpers
+  // ── Area helpers ─────────────────────────────────────────────────────────────
+  const addArea = () => {
+    const el = containerRef.current;
+    const cx = el ? (el.scrollLeft + el.clientWidth  / 2) / zoomRef.current : 200;
+    const cy = el ? (el.scrollTop  + el.clientHeight / 2) / zoomRef.current : 200;
+    setAreas(as => [...as, { id:genId(), title:"新しいエリア", x:cx-150, y:cy-100, w:320, h:220, colorIdx:0 }]);
+  };
+  const upArea  = (id, patch) => setAreas(as => as.map(a => a.id===id ? {...a,...patch} : a));
+  const delArea = (id)        => setAreas(as => as.filter(a => a.id!==id));
+
+  const onAreaMoveDown = (e, id) => {
+    e.preventDefault(); e.stopPropagation();
+    const area = areas.find(a => a.id===id);
+    const { x:bx, y:by } = screenToBoard(e.clientX, e.clientY);
+    const ox = bx - area.x, oy = by - area.y;
+    const onMove = ev => {
+      const { x, y } = screenToBoard(ev.clientX, ev.clientY);
+      upArea(id, { x:Math.max(0,x-ox), y:Math.max(0,y-oy) });
+    };
+    const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup",   onUp);
+  };
+
+  const onAreaResizeDown = (e, id) => {
+    e.preventDefault(); e.stopPropagation();
+    const area = areas.find(a => a.id===id);
+    const { x:startX, y:startY } = screenToBoard(e.clientX, e.clientY);
+    const origW = area.w, origH = area.h;
+    const onMove = ev => {
+      const { x, y } = screenToBoard(ev.clientX, ev.clientY);
+      upArea(id, { w:Math.max(120, origW+(x-startX)), h:Math.max(80, origH+(y-startY)) });
+    };
+    const onUp = () => { window.removeEventListener("mousemove",onMove); window.removeEventListener("mouseup",onUp); };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup",   onUp);
+  };
+
+  // ── Item helpers ─────────────────────────────────────────────────────────────
   const addItem = (mid, afterId=null) => {
     const newId = genId();
-    const newItem = { id: newId, text: "", checked: false, indent: 0 };
-    // Use memosRef (always current) and pass a plain value — NOT an updater function.
-    // Updater functions can be called multiple times by React; plain values are set once.
+    const newItem = { id:newId, text:"", checked:false, indent:0 };
+    const guard = { inserted: false };
     const next = memosRef.current.map(m => {
-      if (m.id !== mid) return m;
-      if (!afterId) return { ...m, items: [...m.items, newItem] };
-      const idx = m.items.findIndex(i => i.id === afterId);
-      const fresh = { ...newItem, indent: m.items[idx]?.indent || 0 };
-      const items = [...m.items];
-      items.splice(idx + 1, 0, fresh);
-      return { ...m, items };
+      if (m.id!==mid) return m;
+      if (guard.inserted) return m;
+      guard.inserted = true;
+      if (!afterId) return {...m, items:[...m.items, newItem]};
+      const idx  = m.items.findIndex(i => i.id===afterId);
+      const fresh = {...newItem, indent:m.items[idx]?.indent||0};
+      const items = [...m.items]; items.splice(idx+1,0,fresh);
+      return {...m, items};
     });
-    setMemos(next);          // plain value — called exactly once
-    memosRef.current = next; // keep ref in sync immediately
+    setMemos(next); memosRef.current = next;
     return newId;
   };
   const upItem     = (mid,iid,patch) => setMemos(ms=>ms.map(m=>m.id!==mid?m:{...m,items:m.items.map(i=>i.id!==iid?i:{...i,...patch})}));
   const delItem    = (mid,iid)       => setMemos(ms=>ms.map(m=>m.id!==mid?m:{...m,items:m.items.filter(i=>i.id!==iid)}));
-  const indentItem = (mid,iid,delta) => setMemos(ms=>ms.map(m=>m.id!==mid?m:{
-    ...m, items:m.items.map(i=>i.id!==iid?i:{...i,indent:Math.max(0,Math.min(2,(i.indent||0)+delta))})
-  }));
+  const indentItem = (mid,iid,delta) => setMemos(ms=>ms.map(m=>m.id!==mid?m:{...m,items:m.items.map(i=>i.id!==iid?i:{...i,indent:Math.max(0,Math.min(2,(i.indent||0)+delta))})}));
 
   const cardProps = { upMemo, addItem, upItem, delItem, indentItem, confirmThen,
     colorPickerId, setColorPickerId, datePopup, setDatePopup, actionMenuId, setActionMenuId };
+  const areaProps = { onMoveDown:onAreaMoveDown, onResizeDown:onAreaResizeDown, onUpdate:upArea, onDelete:delArea };
 
   const active   = memos.filter(m => !m.archived);
-  const archived = memos.filter(m => m.archived);
+  const archived = memos.filter(m =>  m.archived);
 
-  // Close all popups on global click
   const onGlobalClick = () => { setColorPickerId(null); setDatePopup(null); setActionMenuId(null); };
 
-  // ── Views ─────────────────────────────────────────────────────────────────
+  // ── Views ────────────────────────────────────────────────────────────────────
   const BoardView = () => (
-    <div
-      ref={boardRef}
-      style={{ position:"relative", minHeight:780, background:"#F7F5F0" }}
-      onDoubleClick={onBoardDblClick}
-    >
-      {/* Zone guidelines */}
-      {[{top:0,h:280,label:"HIGH PRIORITY"},{top:280,h:240,label:"MID PRIORITY"},{top:520,h:260,label:"LOW PRIORITY"}].map((z,i) => (
-        <div key={i} style={{ position:"absolute", left:0, right:0, top:z.top, height:z.h,
-          borderBottom:"1px dashed #D9D4CC", pointerEvents:"none" }}>
-          <span style={{ position:"absolute", right:14, top:8, fontSize:10, color:"#C8C3BB",
-            fontWeight:700, letterSpacing:1.5, fontFamily:"'Noto Sans JP',sans-serif" }}>{z.label}</span>
+    <div style={{ position:"relative", flex:1, display:"flex", flexDirection:"column", overflow:"hidden", background:"#F7F5F0" }}>
+      {/* Floating controls — always visible regardless of scroll */}
+      <div style={{ position:"absolute", top:10, right:14, zIndex:50, display:"flex", gap:5, alignItems:"center" }}>
+        {/* Zoom */}
+        <div style={{ display:"flex", gap:2, background:"rgba(255,255,255,0.9)", border:"1px solid #ddd", borderRadius:8, padding:"2px 4px", alignItems:"center", backdropFilter:"blur(4px)" }}>
+          <button tabIndex={-1} onClick={()=>setZoom(z=>Math.max(0.25,Math.round((z-0.1)*10)/10))}
+            style={{background:"none",border:"none",cursor:"pointer",fontSize:14,color:"#666",padding:"0 4px",lineHeight:1,fontWeight:700}}>−</button>
+          <span style={{fontSize:10,fontWeight:700,color:"#555",minWidth:34,textAlign:"center",fontFamily:"monospace"}}>{Math.round(zoom*100)}%</span>
+          <button tabIndex={-1} onClick={()=>setZoom(z=>Math.min(2.5,Math.round((z+0.1)*10)/10))}
+            style={{background:"none",border:"none",cursor:"pointer",fontSize:14,color:"#666",padding:"0 4px",lineHeight:1,fontWeight:700}}>+</button>
+          <button tabIndex={-1} onClick={()=>setZoom(1)}
+            style={{background:"none",border:"none",cursor:"pointer",fontSize:10,color:"#999",padding:"0 4px",lineHeight:1}}>100%</button>
         </div>
-      ))}
+        {/* Add Area */}
+        <button tabIndex={-1} onClick={addArea}
+          style={{fontSize:10,fontWeight:600,background:"rgba(255,255,255,0.9)",border:"1px solid #ddd",borderRadius:7,padding:"4px 10px",cursor:"pointer",color:"#666",backdropFilter:"blur(4px)",fontFamily:"'Noto Sans JP',sans-serif"}}>
+          ＋ エリア
+        </button>
+        {/* Tidy */}
+        <button tabIndex={-1} onClick={tidyBoard}
+          style={{fontSize:10,fontWeight:600,background:"rgba(255,255,255,0.9)",border:"1px solid #ddd",borderRadius:7,padding:"4px 10px",cursor:"pointer",color:"#888",backdropFilter:"blur(4px)",fontFamily:"'Noto Sans JP',sans-serif"}}>
+          ⊞ Tidy
+        </button>
+      </div>
 
-      {/* Tidy button — top-right corner of board */}
-      <button
-        data-nodrag
-        onClick={e => { e.stopPropagation(); tidyBoard(); }}
-        title="重なりを解消して自動整列"
-        style={{
-          position:"absolute", top:10, right:14, zIndex:20,
-          fontSize:10, fontWeight:600,
-          background:"rgba(255,255,255,0.85)", border:"1px solid #ddd",
-          borderRadius:7, padding:"4px 10px", cursor:"pointer",
-          color:"#888", fontFamily:"'Noto Sans JP',sans-serif",
-          backdropFilter:"blur(4px)",
-          transition:"background 0.15s, color 0.15s",
-          lineHeight:1.4,
-        }}
-        onMouseEnter={e => { e.currentTarget.style.background="#fff"; e.currentTarget.style.color="#333"; }}
-        onMouseLeave={e => { e.currentTarget.style.background="rgba(255,255,255,0.85)"; e.currentTarget.style.color="#888"; }}
+      {/* Scrollable container */}
+      <div
+        ref={containerRef}
+        style={{ flex:1, overflow:"auto" }}
+        onDoubleClick={onBoardDblClick}
       >
-        ⊞ Tidy
-      </button>
+        {/* Spacer — sets correct scrollable area size */}
+        <div style={{ width:BOARD_W*zoom, height:BOARD_H*zoom, position:"relative", flexShrink:0 }}>
+          {/* Scaled board */}
+          <div
+            ref={boardRef}
+            style={{ position:"absolute", top:0, left:0, width:BOARD_W, height:BOARD_H,
+              transform:`scale(${zoom})`, transformOrigin:"0 0" }}
+          >
+            {/* Zone guides */}
+            {ZONES.map((z,i)=>(
+              <div key={i} style={{position:"absolute",left:0,right:0,top:z.top,height:z.h,borderBottom:"1px dashed #D9D4CC",pointerEvents:"none"}}>
+                <span style={{position:"absolute",right:14,top:8,fontSize:10,color:"#C8C3BB",fontWeight:700,letterSpacing:1.5,fontFamily:"'Noto Sans JP',sans-serif"}}>{z.label}</span>
+              </div>
+            ))}
 
-      {/* Cards — rendered in array order (last = on top).
-          Dragging calls bringToFront() to move to end of array. */}
-      {active.map(memo => (
-        <div key={memo.id} data-memoid={memo.id}
-          onMouseDown={e => onMouseDown(e, memo.id)}
-          style={{ position:"absolute", left:memo.x, top:memo.y, width:265 }}>
-          <MemoCard memo={memo} draggable {...cardProps} />
-        </div>
-      ))}
+            {/* Areas (behind cards) */}
+            {areas.map(area=>(
+              <AreaRect key={area.id} area={area} {...areaProps}/>
+            ))}
 
-      {/* Empty state hint */}
-      {active.length===0 && (
-        <div style={{ position:"absolute", inset:0, display:"flex", alignItems:"center", justifyContent:"center",
-          pointerEvents:"none", color:"#D0CCc5", fontSize:13, fontFamily:"'Noto Sans JP',sans-serif" }}>
-          Double-click anywhere to create a memo
+            {/* Cards */}
+            {active.map(memo=>(
+              <div key={memo.id} data-memoid={memo.id}
+                onMouseDown={e=>onMouseDown(e,memo.id)}
+                style={{position:"absolute",left:memo.x,top:memo.y,width:265,zIndex:1}}>
+                <MemoCard memo={memo} draggable {...cardProps}/>
+              </div>
+            ))}
+
+            {active.length===0&&areas.length===0&&(
+              <div style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",pointerEvents:"none",color:"#D0CCc5",fontSize:13,fontFamily:"'Noto Sans JP',sans-serif"}}>
+                Double-click anywhere to create a memo
+              </div>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 
   const TodayView = () => {
     const t = todayStr();
-    const items = active.filter(m => m.dueDate===t || (!m.dueDate && m.items.some(i=>!i.checked)));
+    const items = active.filter(m=>m.dueDate===t||(!m.dueDate&&m.items.some(i=>!i.checked)));
     return (
-      <div style={{ padding:24 }}>
-        <h2 style={{ fontSize:16, fontWeight:700, color:"#333", marginBottom:16, fontFamily:"'Noto Sans JP',sans-serif" }}>Today — {t}</h2>
+      <div style={{padding:24}}>
+        <h2 style={{fontSize:16,fontWeight:700,color:"#333",marginBottom:16,fontFamily:"'Noto Sans JP',sans-serif"}}>Today — {t}</h2>
         {items.length===0
-          ? <div style={{ color:"#aaa", fontSize:14, textAlign:"center", marginTop:60, fontFamily:"'Noto Sans JP',sans-serif" }}>No tasks for today 🎉</div>
-          : <div style={{ display:"flex", flexWrap:"wrap", gap:16 }}>
-              {items.map(m=><div key={m.id} style={{width:280}}><MemoCard memo={m} {...cardProps}/></div>)}
-            </div>}
+          ? <div style={{color:"#aaa",fontSize:14,textAlign:"center",marginTop:60,fontFamily:"'Noto Sans JP',sans-serif"}}>No tasks for today 🎉</div>
+          : <div style={{display:"flex",flexWrap:"wrap",gap:16}}>{items.map(m=><div key={m.id} style={{width:280}}><MemoCard memo={m} {...cardProps}/></div>)}</div>}
       </div>
     );
   };
@@ -938,40 +827,32 @@ function App() {
   const WeekView = () => {
     const wds = weekDates();
     return (
-      <div style={{ padding:24 }}>
-        <h2 style={{ fontSize:16, fontWeight:700, color:"#333", marginBottom:16, fontFamily:"'Noto Sans JP',sans-serif" }}>Weekly</h2>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:8 }}>
-          {wds.map((date,i) => {
-            const ms = active.filter(m=>m.dueDate===date);
-            const isToday = date===todayStr();
+      <div style={{padding:24}}>
+        <h2 style={{fontSize:16,fontWeight:700,color:"#333",marginBottom:16,fontFamily:"'Noto Sans JP',sans-serif"}}>Weekly</h2>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:8}}>
+          {wds.map((date,i)=>{
+            const ms=active.filter(m=>m.dueDate===date);
+            const isToday=date===todayStr();
             return (
               <div key={date} style={{minHeight:100}}>
-                <div style={{ fontSize:11, fontWeight:700, color:isToday?"#4A90D9":"#888",
-                  marginBottom:6, textAlign:"center", fontFamily:"'Noto Sans JP',sans-serif" }}>
+                <div style={{fontSize:11,fontWeight:700,color:isToday?"#4A90D9":"#888",marginBottom:6,textAlign:"center",fontFamily:"'Noto Sans JP',sans-serif"}}>
                   {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"][i]}<br/>
-                  <span style={{ fontSize:13, color:isToday?"#4A90D9":"#444" }}>{date.slice(8)}</span>
+                  <span style={{fontSize:13,color:isToday?"#4A90D9":"#444"}}>{date.slice(8)}</span>
                 </div>
-                {ms.map(m=>{
-                  const c=COLORS[m.color];
-                  return (
-                    <div key={m.id} style={{ background:c.bg, border:`1px solid ${c.border}`, borderRadius:7,
-                      padding:"4px 8px", marginBottom:4, fontSize:11, fontFamily:"'Noto Sans JP',sans-serif" }}>
-                      <span style={{ width:6,height:6,borderRadius:"50%",background:c.dot,display:"inline-block",marginRight:4 }}/>
-                      {m.title}
-                      {m.recur&&<span style={{marginLeft:3,opacity:0.5,fontSize:9}}>↺</span>}
-                    </div>
-                  );
-                })}
+                {ms.map(m=>{const c=COLORS[m.color];return(
+                  <div key={m.id} style={{background:c.bg,border:`1px solid ${c.border}`,borderRadius:7,padding:"4px 8px",marginBottom:4,fontSize:11,fontFamily:"'Noto Sans JP',sans-serif"}}>
+                    <span style={{width:6,height:6,borderRadius:"50%",background:c.dot,display:"inline-block",marginRight:4}}/>
+                    {m.title}{m.recur&&<span style={{marginLeft:3,opacity:0.5,fontSize:9}}>↺</span>}
+                  </div>
+                );})}
               </div>
             );
           })}
         </div>
-        {active.filter(m=>!m.dueDate).length>0 && (
+        {active.filter(m=>!m.dueDate).length>0&&(
           <div style={{marginTop:24}}>
-            <div style={{ fontSize:12, color:"#aaa", fontWeight:700, marginBottom:8, fontFamily:"'Noto Sans JP',sans-serif" }}>No due date</div>
-            <div style={{display:"flex",flexWrap:"wrap",gap:12}}>
-              {active.filter(m=>!m.dueDate).map(m=><div key={m.id} style={{width:250}}><MemoCard memo={m} {...cardProps}/></div>)}
-            </div>
+            <div style={{fontSize:12,color:"#aaa",fontWeight:700,marginBottom:8,fontFamily:"'Noto Sans JP',sans-serif"}}>No due date</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:12}}>{active.filter(m=>!m.dueDate).map(m=><div key={m.id} style={{width:250}}><MemoCard memo={m} {...cardProps}/></div>)}</div>
           </div>
         )}
       </div>
@@ -979,40 +860,29 @@ function App() {
   };
 
   const CalView = () => {
-    const {y,m} = calMonth;
-    const first = (new Date(y,m,1).getDay()+6)%7;
-    const days  = new Date(y,m+1,0).getDate();
-    const cells = Array(first).fill(null).concat(Array.from({length:days},(_,i)=>i+1));
-    const pad   = d=>String(d).padStart(2,"0");
+    const {y,m}=calMonth;
+    const first=(new Date(y,m,1).getDay()+6)%7;
+    const days=new Date(y,m+1,0).getDate();
+    const cells=Array(first).fill(null).concat(Array.from({length:days},(_,i)=>i+1));
+    const pad=d=>String(d).padStart(2,"0");
     return (
       <div style={{padding:24}}>
-        <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:16 }}>
-          <button tabIndex={-1} onClick={()=>setCalMonth(c=>{const d=new Date(c.y,c.m-1);return{y:d.getFullYear(),m:d.getMonth()};})}
-            style={{ background:"none", border:"1px solid #ddd", borderRadius:6, padding:"4px 14px", cursor:"pointer", fontSize:16 }}>‹</button>
-          <h2 style={{ fontSize:16, fontWeight:700, color:"#333", margin:0, fontFamily:"'Noto Sans JP',sans-serif" }}>{y} / {m+1}</h2>
-          <button tabIndex={-1} onClick={()=>setCalMonth(c=>{const d=new Date(c.y,c.m+1);return{y:d.getFullYear(),m:d.getMonth()};})}
-            style={{ background:"none", border:"1px solid #ddd", borderRadius:6, padding:"4px 14px", cursor:"pointer", fontSize:16 }}>›</button>
+        <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+          <button tabIndex={-1} onClick={()=>setCalMonth(c=>{const d=new Date(c.y,c.m-1);return{y:d.getFullYear(),m:d.getMonth()};})} style={{background:"none",border:"1px solid #ddd",borderRadius:6,padding:"4px 14px",cursor:"pointer",fontSize:16}}>‹</button>
+          <h2 style={{fontSize:16,fontWeight:700,color:"#333",margin:0,fontFamily:"'Noto Sans JP',sans-serif"}}>{y} / {m+1}</h2>
+          <button tabIndex={-1} onClick={()=>setCalMonth(c=>{const d=new Date(c.y,c.m+1);return{y:d.getFullYear(),m:d.getMonth()};})} style={{background:"none",border:"1px solid #ddd",borderRadius:6,padding:"4px 14px",cursor:"pointer",fontSize:16}}>›</button>
         </div>
-        <div style={{ display:"grid", gridTemplateColumns:"repeat(7,1fr)", gap:3 }}>
-          {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=>(
-            <div key={d} style={{ textAlign:"center", fontSize:11, fontWeight:700, color:"#aaa", padding:"4px 0", fontFamily:"'Noto Sans JP',sans-serif" }}>{d}</div>
-          ))}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(7,1fr)",gap:3}}>
+          {["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(d=><div key={d} style={{textAlign:"center",fontSize:11,fontWeight:700,color:"#aaa",padding:"4px 0",fontFamily:"'Noto Sans JP',sans-serif"}}>{d}</div>)}
           {cells.map((day,i)=>{
-            if (!day) return <div key={`e${i}`}/>;
+            if(!day)return<div key={`e${i}`}/>;
             const ds=`${y}-${pad(m+1)}-${pad(day)}`;
             const ms=active.filter(m=>m.dueDate===ds);
             const isToday=ds===todayStr();
-            return (
-              <div key={ds} style={{ minHeight:68, background:isToday?"#EFF6FF":"#FAFAF7",
-                border:`1px solid ${isToday?"#7EB8F7":"#EDEAE5"}`, borderRadius:8, padding:5 }}>
-                <div style={{ fontSize:11, fontWeight:700, color:isToday?"#4A90D9":"#666",
-                  marginBottom:2, fontFamily:"'Noto Sans JP',sans-serif" }}>{day}</div>
-                {ms.slice(0,2).map(m=>{
-                  const c=COLORS[m.color];
-                  return <div key={m.id} style={{ background:c.dot, color:"#fff", borderRadius:4,
-                    padding:"1px 5px", fontSize:9, marginBottom:2, overflow:"hidden",
-                    textOverflow:"ellipsis", whiteSpace:"nowrap", fontFamily:"'Noto Sans JP',sans-serif" }}>{m.title}</div>;
-                })}
+            return(
+              <div key={ds} style={{minHeight:68,background:isToday?"#EFF6FF":"#FAFAF7",border:`1px solid ${isToday?"#7EB8F7":"#EDEAE5"}`,borderRadius:8,padding:5}}>
+                <div style={{fontSize:11,fontWeight:700,color:isToday?"#4A90D9":"#666",marginBottom:2}}>{day}</div>
+                {ms.slice(0,2).map(m=>{const c=COLORS[m.color];return<div key={m.id} style={{background:c.dot,color:"#fff",borderRadius:4,padding:"1px 5px",fontSize:9,marginBottom:2,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.title}</div>;})}
                 {ms.length>2&&<div style={{fontSize:9,color:"#aaa"}}>+{ms.length-2}</div>}
               </div>
             );
@@ -1024,26 +894,19 @@ function App() {
 
   const ArchiveView = () => (
     <div style={{padding:24}}>
-      <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:16 }}>
-        <h2 style={{ fontSize:16, fontWeight:700, color:"#333", margin:0, fontFamily:"'Noto Sans JP',sans-serif" }}>Archive</h2>
-        <button tabIndex={-1} onClick={()=>setShowArchive(false)}
-          style={{ fontSize:11, color:"#aaa", background:"none", border:"none", cursor:"pointer" }}>← Back</button>
+      <div style={{display:"flex",alignItems:"center",gap:12,marginBottom:16}}>
+        <h2 style={{fontSize:16,fontWeight:700,color:"#333",margin:0,fontFamily:"'Noto Sans JP',sans-serif"}}>Archive</h2>
+        <button tabIndex={-1} onClick={()=>setShowArchive(false)} style={{fontSize:11,color:"#aaa",background:"none",border:"none",cursor:"pointer"}}>← Back</button>
       </div>
       {archived.length===0
-        ? <div style={{ color:"#aaa", fontSize:13, fontFamily:"'Noto Sans JP',sans-serif" }}>No archived memos</div>
-        : <div style={{ display:"flex", flexWrap:"wrap", gap:16 }}>
+        ? <div style={{color:"#aaa",fontSize:13,fontFamily:"'Noto Sans JP',sans-serif"}}>No archived memos</div>
+        : <div style={{display:"flex",flexWrap:"wrap",gap:16}}>
             {archived.map(m=>(
               <div key={m.id} style={{width:265,opacity:0.72}}>
                 <MemoCard memo={m} {...cardProps}/>
                 <div style={{display:"flex",gap:8,marginTop:6}}>
-                  <button tabIndex={-1} onClick={()=>upMemo(m.id,{archived:false})}
-                    style={{ fontSize:10, background:"#f0f0f0", border:"none", borderRadius:6, padding:"3px 10px", cursor:"pointer", fontFamily:"'Noto Sans JP',sans-serif" }}>
-                    ↩ Restore
-                  </button>
-                  <button tabIndex={-1} onClick={()=>confirmThen(`「${m.title}」を完全に削除しますか？\nこの操作は取り消せません。`,m.id,"delete")}
-                    style={{ fontSize:10, background:"#FFF5F5", color:"#E05252", border:"none", borderRadius:6, padding:"3px 10px", cursor:"pointer", fontFamily:"'Noto Sans JP',sans-serif" }}>
-                    🗑 Delete
-                  </button>
+                  <button tabIndex={-1} onClick={()=>upMemo(m.id,{archived:false})} style={{fontSize:10,background:"#f0f0f0",border:"none",borderRadius:6,padding:"3px 10px",cursor:"pointer",fontFamily:"'Noto Sans JP',sans-serif"}}>↩ Restore</button>
+                  <button tabIndex={-1} onClick={()=>confirmThen(`「${m.title}」を完全に削除しますか？\nこの操作は取り消せません。`,m.id,"delete")} style={{fontSize:10,background:"#FFF5F5",color:"#E05252",border:"none",borderRadius:6,padding:"3px 10px",cursor:"pointer",fontFamily:"'Noto Sans JP',sans-serif"}}>🗑 Delete</button>
                 </div>
               </div>
             ))}
@@ -1051,73 +914,57 @@ function App() {
     </div>
   );
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ── Render ───────────────────────────────────────────────────────────────────
   return (
-    <div style={{ display:"flex", flexDirection:"column", height:"100vh",
-      fontFamily:"'Noto Sans JP',sans-serif", background:"#F7F5F0" }}
+    <div style={{display:"flex",flexDirection:"column",height:"100vh",fontFamily:"'Noto Sans JP',sans-serif",background:"#F7F5F0"}}
       onClick={onGlobalClick}>
       <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet"/>
 
       {/* Header */}
-      <div style={{ display:"flex", alignItems:"center", gap:12, padding:"11px 20px",
-        background:"#1C1C1E", color:"#fff", boxShadow:"0 2px 10px rgba(0,0,0,0.25)", flexShrink:0 }}>
-        <span style={{ fontWeight:700, fontSize:16, letterSpacing:0.5, fontFamily:"'Noto Sans JP',sans-serif" }}>
-          TaskBoard
+      <div style={{display:"flex",alignItems:"center",gap:12,padding:"11px 20px",background:"#1C1C1E",color:"#fff",boxShadow:"0 2px 10px rgba(0,0,0,0.25)",flexShrink:0}}>
+        <span style={{fontWeight:700,fontSize:16,letterSpacing:0.5,fontFamily:"'Noto Sans JP',sans-serif"}}>TaskBoard</span>
+        <span style={{fontSize:10,padding:"2px 9px",borderRadius:10,marginLeft:2,fontFamily:"'Noto Sans JP',sans-serif",transition:"all 0.3s",whiteSpace:"nowrap",flexShrink:0,
+          background:syncStatus==="error"?"#E05252":syncStatus==="saved"?"#3A9E5A":"transparent",
+          color:(syncStatus==="error"||syncStatus==="saved")?"#fff":"#888"}}>
+          {syncStatus==="loading"&&"..."}
+          {syncStatus==="saving" &&"⟳"}
+          {syncStatus==="saved"  &&"✓ 同期済み"}
+          {syncStatus==="error"  &&"⚠ 未同期"}
         </span>
-        <span style={{
-          fontSize:10, padding:"2px 9px", borderRadius:10, marginLeft:2,
-          fontFamily:"'Noto Sans JP',sans-serif", transition:"all 0.3s",
-          whiteSpace:"nowrap", flexShrink:0,
-          background: syncStatus==="error"?"#E05252":syncStatus==="saved"?"#3A9E5A":"transparent",
-          color: (syncStatus==="error"||syncStatus==="saved")?"#fff":"#888",
-        }}>
-          {syncStatus==="loading" && "..."}
-          {syncStatus==="saving"  && "⟳"}
-          {syncStatus==="saved"   && "✓ 同期済み"}
-          {syncStatus==="error"   && "⚠ 未同期"}
-        </span>
-        <div style={{ display:"flex", gap:2, marginLeft:16, background:"#2C2C2E", borderRadius:8, padding:3 }}>
-          {VIEWS.map(v => (
-            <button key={v} tabIndex={-1} onClick={()=>{ setView(v); setShowArchive(false); }}
-              style={{ fontSize:11, fontWeight:600, padding:"5px 13px", borderRadius:6, border:"none",
-                cursor:"pointer", fontFamily:"inherit", transition:"all 0.15s",
+        <div style={{display:"flex",gap:2,marginLeft:8,background:"#2C2C2E",borderRadius:8,padding:3}}>
+          {VIEWS.map(v=>(
+            <button key={v} tabIndex={-1} onClick={()=>{setView(v);setShowArchive(false);}}
+              style={{fontSize:11,fontWeight:600,padding:"5px 13px",borderRadius:6,border:"none",cursor:"pointer",fontFamily:"inherit",transition:"all 0.15s",
                 background:view===v&&!showArchive?"#fff":"transparent",
-                color:view===v&&!showArchive?"#1C1C1E":"#888" }}>
-              {v}
-            </button>
+                color:view===v&&!showArchive?"#1C1C1E":"#888"}}>{v}</button>
           ))}
         </div>
-        <div style={{ marginLeft:"auto", display:"flex", gap:8 }}>
+        <div style={{marginLeft:"auto",display:"flex",gap:8}}>
           <button tabIndex={-1} onClick={()=>setShowArchive(v=>!v)}
-            style={{ fontSize:11, background:showArchive?"#fff":"#2C2C2E",
-              color:showArchive?"#1C1C1E":"#aaa", border:"none", borderRadius:6,
-              padding:"5px 12px", cursor:"pointer", fontFamily:"inherit" }}>
+            style={{fontSize:11,background:showArchive?"#fff":"#2C2C2E",color:showArchive?"#1C1C1E":"#aaa",border:"none",borderRadius:6,padding:"5px 12px",cursor:"pointer",fontFamily:"inherit"}}>
             📦 Archive{archived.length>0?` (${archived.length})`:""}
           </button>
           <button tabIndex={-1} onClick={addMemoRandom}
-            style={{ fontSize:12, background:"#4A90D9", color:"#fff", border:"none", borderRadius:8,
-              padding:"6px 18px", cursor:"pointer", fontWeight:700, fontFamily:"inherit" }}>
+            style={{fontSize:12,background:"#4A90D9",color:"#fff",border:"none",borderRadius:8,padding:"6px 18px",cursor:"pointer",fontWeight:700,fontFamily:"inherit"}}>
             + New
           </button>
         </div>
       </div>
 
-      {/* Legend bar */}
-      <div style={{ display:"flex", gap:14, padding:"7px 20px", background:"#F0EDE8",
-        borderBottom:"1px solid #E2DFD9", flexShrink:0, overflowX:"auto", alignItems:"center" }}>
-        {Object.entries(COLORS).map(([k,c]) => (
-          <div key={k} style={{ display:"flex", alignItems:"center", gap:4, fontSize:10, color:"#999", whiteSpace:"nowrap" }}>
-            <span style={{ width:8, height:8, borderRadius:"50%", background:c.dot, display:"inline-block" }}/>
-            {c.label}
+      {/* Legend */}
+      <div style={{display:"flex",gap:14,padding:"7px 20px",background:"#F0EDE8",borderBottom:"1px solid #E2DFD9",flexShrink:0,overflowX:"auto",alignItems:"center"}}>
+        {Object.entries(COLORS).map(([k,c])=>(
+          <div key={k} style={{display:"flex",alignItems:"center",gap:4,fontSize:10,color:"#999",whiteSpace:"nowrap"}}>
+            <span style={{width:8,height:8,borderRadius:"50%",background:c.dot,display:"inline-block"}}/>{c.label}
           </div>
         ))}
-        <div style={{ marginLeft:"auto", fontSize:10, color:"#bbb", whiteSpace:"nowrap" }}>
-          色丸クリックで変更 · Tab でインデント · Board ダブルクリックで新規作成 · ⊞ Tidy で重なり解消
+        <div style={{marginLeft:"auto",fontSize:10,color:"#bbb",whiteSpace:"nowrap"}}>
+          色丸クリックで変更 · Tab でインデント · ダブルクリックで新規作成 · Ctrl+スクロールでズーム
         </div>
       </div>
 
       {/* Main */}
-      <div style={{ flex:1, overflow:"auto" }}>
+      <div style={{flex:1,overflow:"auto",display:"flex",flexDirection:"column"}}>
         {showArchive       ? ArchiveView()
           : view==="Board"    ? BoardView()
           : view==="Today"    ? TodayView()
@@ -1126,12 +973,8 @@ function App() {
           : ManualView()}
       </div>
 
-      {/* Global overlays */}
       <DatePopup memos={memos} datePopup={datePopup} setDatePopup={setDatePopup} upMemo={upMemo}/>
-      {confirm && (
-        <ConfirmDialog message={confirm.message}
-          onOk={executeConfirm} onCancel={()=>setConfirm(null)}/>
-      )}
+      {confirm&&<ConfirmDialog message={confirm.message} onOk={executeConfirm} onCancel={()=>setConfirm(null)}/>}
     </div>
   );
 }
